@@ -69,8 +69,8 @@ All names and cases shown are invented.
 ### 2. Get the code and create the secrets
 
 ```bash
-git clone https://github.com/ATSB-DevOps/echoes.git
-cd echoes
+git clone https://github.com/sanjayws/open-echoes.git
+cd open-echoes
 deploy/init.sh localhost        # or the name people will type: deploy/init.sh echoes.example.com
 ```
 
