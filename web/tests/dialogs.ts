@@ -31,6 +31,7 @@ export const WAYS: Record<string, Way[]> = {
   'pages/item/warnings.tsx | Acknowledge this warning': [{ as: 'aisyah', at: '/items/' + I.damaged, steps: [b('Acknowledge')] }],
   'pages/monitoring.tsx | The audit log failed its check': [{ as: 'aisyah', at: '/monitoring', steps: [b('I am dealing with it')] }],
   'pages/people.tsx | Invite someone': [{ as: 'admin', at: '/people', steps: [b('Invite someone')] }],
+  'pages/settings.tsx | Save text AI settings': [{ as: 'admin', at: '/settings', steps: [b('Save text AI settings')] }],
   'pages/settings.tsx | Save the new key': [{ as: 'admin', at: '/settings', steps: [['main form input[type=password]', 'AIza-not-a-real-key'], b('Save AI settings')] }],
   'pages/settings.tsx | Approve the email settings': [{ as: 'admin', at: '/settings', before: 'mail', steps: ['[data-testid=mail-unconfirmed] button'] }],
   'pages/settings.tsx | Email settings': [{ as: 'admin', at: '/settings', steps: [b('Change')] }],

@@ -44,6 +44,7 @@ pub const KINDS: [&str; 11] = [
 
 #[derive(FromRow, Clone)]
 pub struct JobRow {
+    pub endpoint: Option<Value>,
     pub id: Uuid,
     pub department_id: Option<Uuid>,
     pub item_id: Option<Uuid>,
@@ -106,18 +107,24 @@ pub async fn enqueue(tx: &mut Tx, job: NewJob<'_>) -> Result<Uuid> {
     let own = job.requested_by.unwrap_or_default();
     let (class, lane) = if job.asked { (queue::ASKED, own) } else { batch_of(tx, job.item).await?.unwrap_or((queue::ITSELF, own)) };
     let class = if !job.asked && job.kind == "describe_pictures" { queue::AUTO_PICTURES } else { class };
-    sqlx::query("INSERT INTO jobs (id, department_id, item_id, target_id, kind, params, requested_by, class, lane) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
-        .bind(id)
-        .bind(job.department)
-        .bind(job.item)
-        .bind(job.target)
-        .bind(job.kind)
-        .bind(job.params)
-        .bind(job.requested_by)
-        .bind(class)
-        .bind(lane)
-        .execute(&mut **tx)
-        .await?;
+    sqlx::query(
+        "INSERT INTO jobs (id, department_id, item_id, target_id, kind, params, requested_by, class, lane, endpoint)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,
+            (SELECT e FROM jsonb_array_elements((SELECT value FROM settings WHERE key='text_ai')) e
+             WHERE e->'purposes' ? $10::text))",
+    )
+    .bind(id)
+    .bind(job.department)
+    .bind(job.item)
+    .bind(job.target)
+    .bind(job.kind)
+    .bind(job.params)
+    .bind(job.requested_by)
+    .bind(class)
+    .bind(lane)
+    .bind(crate::broker::openai::purpose(job.kind))
+    .execute(&mut **tx)
+    .await?;
     tx.emit(LiveEvent::Job { id });
     Ok(id)
 }
@@ -283,7 +290,7 @@ pub async fn take(tx: &mut Tx, state: &AppState, worker: &str, kinds: &[String],
             "UPDATE jobs SET status = 'running', attempt = attempt + 1, started_at = clock_timestamp(), lease_until = now() + make_interval(secs => $2),
                     token_hash = $3, worker_id = $1, stage = NULL, progress = 0, cancel_requested = false
              WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND run_after <= now() AND class = $4 AND lane = $6 AND kind = $7
-                           AND department_or_nil = $5
+                           AND department_or_nil = $5 AND coalesce(endpoint->>'url','')=$8
                            AND (kind <> 'describe_pictures' OR NOT EXISTS (
                                SELECT FROM jobs prior WHERE prior.item_id=jobs.item_id AND prior.kind='describe_pictures'
                                AND (prior.status='running' OR (prior.status='queued' AND (prior.created_at,prior.id)<(jobs.created_at,jobs.id)))
@@ -296,7 +303,7 @@ pub async fn take(tx: &mut Tx, state: &AppState, worker: &str, kinds: &[String],
         .bind(lane.class)
         .bind(lane.department)
         .bind(lane.lane)
-        .bind(&lane.kind)
+        .bind(&lane.kind).bind(&lane.destination)
         .fetch_optional(&mut **tx)
         .await?;
         if job.is_some() {
@@ -669,9 +676,12 @@ pub async fn retry(tx: &mut Tx, id: Uuid) -> Result<()> {
     }
     sqlx::query(
         "UPDATE jobs SET status = 'queued', attempt = 0, run_after = now(), provider_until = NULL, finished_at = NULL, token_hash = NULL, error_code = NULL,
-                error_message = NULL, progress = 0 WHERE id = $1",
+                error_message = NULL, progress = 0,
+                endpoint = (SELECT e FROM jsonb_array_elements((SELECT value FROM settings WHERE key='text_ai')) e
+                            WHERE e->'purposes' ? $2::text) WHERE id = $1",
     )
     .bind(id)
+    .bind(crate::broker::openai::purpose(&job.kind))
     .execute(&mut **tx)
     .await?;
     tx.emit(LiveEvent::Job { id });

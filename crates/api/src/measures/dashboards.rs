@@ -201,8 +201,8 @@ fn work_definitions(workspace: bool) -> Value {
         "backlog": "Items that wait to be checked now, by the time since their text was ready.",
         "corrections_per_100_words": "Words that differ between the machine's first text and the certified text, for every 100 the machine wrote. Recordings and scans certified in the period; typed text that no model wrote is not counted.",
         "disagree_rate": "Share of words that the second model heard differently, in items certified in the period that had a second check.",
-        "cost": if workspace { "Estimated from Google's price list. The figures are for this workspace; the daily limit is for its whole department." }
-                else { "Estimated from Google's price list. Today counts every call of the department, as the daily limit does." },
+        "cost": if workspace { "Estimated from provider prices. The figures are for this workspace; the daily limit is for its whole department." }
+                else { "Estimated from provider prices. Today counts every call of the department. All paid calls share one daily limit." },
         "statements_by_status": "Statements started in the period, by their state now.",
         "retention_due_30_days": "Items whose keeping time has ended or ends within 30 days, and that are not disposed of.",
         "reviewers": "Waiting: unchecked items that the person was the last to correct. Certified: items the person certified in the period. Only administrators see this.",
@@ -265,7 +265,7 @@ async fn platform(ctx: Ctx, Q(q): Q<Period>) -> Result<Json<Value>> {
             "audio_hours_by_day": "Length of the recordings added, by day (Malaysian time).",
             "queue": "Jobs waiting now, and the longest time for which a person or a batch with waiting work was not served.",
             "jobs": "Jobs that ended in the period. Times are from start to end of the last attempt.",
-            "ai": "Calls that were sent to a model in the period. Costs are estimated from Google's price list.",
+            "ai": "Calls that were sent to a model in the period. Costs are estimated from provider prices.",
             "storage_bytes": "Size of all stored files before encryption.",
             "chains": "Audit logs by the result of their last check. Unchecked are those without one in the last two hours.",
             "open_break_glass": "Emergency access that is open now.",

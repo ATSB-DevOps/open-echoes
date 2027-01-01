@@ -325,8 +325,12 @@ impl Scene {
                 })
                 .await;
         }
-        let sql: String = sql.split("; ").map(|s| copied(&self.filled(s)) + ";").collect();
-        self.c.while_changed(&tables, &sql, asked).await
+        let mut changes = String::new();
+        for statement in sql.split("; ") {
+            changes.push_str(&copied(&self.c.site, &self.filled(statement)).await);
+            changes.push(';');
+        }
+        self.c.while_changed(&tables, &changes, asked).await
     }
 }
 fn code(said: &Said) -> String {
@@ -339,12 +343,14 @@ fn code(said: &Said) -> String {
     code.to_string()
 }
 /// COPY table WHERE ... SET ...
-fn copied(sql: &str) -> String {
+async fn copied(site: &crate::common::Site, sql: &str) -> String {
     let Some(rest) = sql.strip_prefix("COPY ") else { return sql.to_owned() };
     let (table, rest) = rest.split_once(" WHERE ").unwrap();
     let (which, set) = rest.split_once(" SET ").unwrap();
+    let columns = site.columns(table).await;
     format!(
-        "CREATE TEMP TABLE one ON COMMIT DROP AS SELECT * FROM {table} WHERE {which}; UPDATE one SET {set}; ALTER TABLE one DROP COLUMN IF EXISTS department_or_nil; INSERT INTO {table} SELECT * FROM one; ALTER TABLE one RENAME TO one_{table}"
+        "CREATE TEMP TABLE one ON COMMIT DROP AS SELECT {columns} FROM {table} WHERE {which}; UPDATE one SET {set};
+         INSERT INTO {table} ({columns}) SELECT {columns} FROM one; ALTER TABLE one RENAME TO one_{table}"
     )
 }
 

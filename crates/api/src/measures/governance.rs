@@ -50,7 +50,7 @@ async fn overview(ctx: Ctx, Q(q): Q<Which>) -> Result<Json<Value>> {
     .bind(from)
     .fetch_all(&mut *tx)
     .await?;
-    let departments: Vec<(Uuid, String, Value, i64, i64, f64, f64)> = sqlx::query_as(
+    let departments: Vec<(Uuid, String, sqlx::types::Json<crate::settings::DepartmentSettings>, i64, i64, f64, f64)> = sqlx::query_as(
         "SELECT d.id, d.name, d.settings, count(m.id) FILTER (WHERE m.status <> 'refused'), count(m.id) FILTER (WHERE m.status = 'refused'),
                 coalesce(sum(m.cost_usd), 0), coalesce(sum(m.cost_usd) FILTER (WHERE m.created_at >= $3), 0)
          FROM departments d LEFT JOIN model_call_log m ON m.department_id = d.id AND m.created_at >= $2
@@ -120,10 +120,11 @@ async fn prompt_list(ctx: Ctx) -> Result<Json<Value>> {
     if ctx.access.platform_role().is_none() && ctx.access.department_ids().is_empty() {
         ctx.access.require_platform(Role::Viewer)?;
     }
+    let endpoints = crate::broker::openai::list(&mut *ctx.tx().await?).await?;
     Ok(Json(list(
         prompts::ALL
             .iter()
-            .map(|p| json!({"id": p.id, "purpose": p.purpose, "version": p.version, "sha256": p.sha256(), "text": p.text, "model": ctx.state.cfg.model_text}))
+            .map(|p| json!({"id": p.id, "purpose": p.purpose, "version": p.version, "sha256": p.sha256(), "text": p.text, "model": endpoints.iter().find(|e|e.purposes.iter().any(|j|j==p.purpose)).map_or(&ctx.state.cfg.model_text,|e|&e.model)}))
             .collect(),
     )))
 }

@@ -147,7 +147,7 @@ export function EarlierLines({ r }: { r: Rendition }) {
 }
 export function TranslationBar({ item, tr, open, typed }: { item: Item; tr: TranslationState; open: (s: Spot) => (() => void) | null; /** A correction of this translation is not saved. */ typed: boolean }) {
   const t = useT(), differs = useDiffers(), places = tr.gone ? toEarlier : open;
-  const verdict = useVerdict(item.department_id, item.classification);
+  const verdict = useVerdict(item.department_id, item.classification, 'translate');
   useAgeNow(item.id);
   const operator = atLeast(item.my_role, 'operator');
   const [want, setWant] = useState('');

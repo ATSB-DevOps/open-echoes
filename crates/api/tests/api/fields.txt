@@ -663,6 +663,7 @@ report ai_register_and_use | Rules of the departments now: ai | (model_calls, de
 report ai_register_and_use | Rules of the departments now: cap | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
 report ai_register_and_use | Rules of the departments now: department | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
 report ai_register_and_use | Rules of the departments now: max | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Rules of the departments now: max_local | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
 report ai_register_and_use | Rules of the departments now: second | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
 report ai_register_and_use | Rules of the departments now: self | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
 report ai_register_and_use | figure: Sent for storage or training | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so

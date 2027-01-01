@@ -85,7 +85,15 @@ function Nav({ onGo }: { onGo?: () => void }) {
 /** Says at all times where content goes. It never claims Google when the address is a test stand-in, or the reverse. */
 function AiStrip() {
   const t = useT();
-  const { ai } = useSession().status;
+  const { status: { ai }, me } = useSession();
+  if (ai.enabled && me.text_ai?.length) {
+    const google = ai.configured ? (ai.is_google ? 'Google' : ai.provider_host) : t('Google key needed', 'Kunci Google diperlukan');
+    const jobs = [['translate', t('Translation', 'Terjemahan')], ['summary', t('Summary', 'Ringkasan')], ['extract', t('Extraction', 'Pengekstrakan')], ['statement_draft', t('Statement draft', 'Draf pernyataan')]] as const;
+    return <p className="ai-strip sent" data-testid="ai-strip">{jobs.map(([job, label]) => {
+      const e = me.text_ai?.find((x) => x.purposes.includes(job));
+      return label + ' → ' + (e ? e.name + (e.local ? t(' (own network)', ' (rangkaian sendiri)') : t(' (outside)', ' (luar)')) : google);
+    }).join(' · ')} · {t('Speech, second readings, scans and pictures', 'Pertuturan, bacaan kedua, imbasan dan gambar')} → {google}</p>;
+  }
   const s = !ai.enabled ? ['off', t('AI is off. No content leaves this system.', 'AI dimatikan. Tiada kandungan keluar dari sistem ini.')]
     : !ai.configured ? ['off', t('AI is not set up. No content leaves this system.', 'AI belum disediakan. Tiada kandungan keluar dari sistem ini.')]
       : ai.is_google ? ['sent', t('Content you process with AI is sent to Google.', 'Kandungan yang anda proses dengan AI dihantar kepada Google.')]

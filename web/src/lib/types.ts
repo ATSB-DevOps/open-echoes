@@ -48,6 +48,7 @@ export interface Me {
   /** Departments that are closed to me until one of their admins confirms that a reset of my account was really mine. */
   suspended: { department_id: string; department: string; reason: ResetReason; since: string }[];
   admin_proposals: AdminProposal[];
+  text_ai?: TextDestination[];
   organisation: string;
   session_id: string;
   sso: boolean;
@@ -69,7 +70,7 @@ export interface User {
   email_unverified?: boolean;
 }
 export interface DepartmentSettings {
-  ai_enabled: boolean; mask_before_ai?: boolean; describe_pictures?: boolean; picture_language?: "en" | "ms"; max_ai_classification: Classification; second_opinion: boolean; retention_days: number | null;
+  ai_enabled: boolean; mask_before_ai?: boolean; describe_pictures?: boolean; picture_language?: "en" | "ms"; max_ai_classification: Classification; max_local_ai_classification?: Classification; second_opinion: boolean; retention_days: number | null;
   allow_self_certify: boolean; daily_cost_cap_usd: number | null; url_import_hosts: string[];
   /** The level already chosen when someone adds a file. Null, or missing from an older server: nothing is chosen. */
   default_classification?: Classification | null;
@@ -102,7 +103,10 @@ export interface Offer extends Omit<Grant, 'user' | 'pending'> {
 }
 export interface OidcRule { id: string; group: string; scope: Scope; scope_id: string | null; role: Role; state: 'active' | 'pending' }
 /** source: where the value in use comes from. A value saved in Settings wins over the environment. */
-export interface AiSettings { configured: boolean; source: 'environment' | 'settings' | null; last4: string | null; tier: 'paid' | 'free'; enabled: boolean; webhooks_enabled: boolean; webhook_hosts: string[] }
+export type TextPurpose = 'translate' | 'summary' | 'extract' | 'statement_draft';
+export interface TextDestination { name: string; local: boolean; confirmed: boolean; purposes: TextPurpose[] }
+export interface Endpoint extends TextDestination { url: string; model: string; api_key?: string; has_key?: boolean; usd_per_million: number | null }
+export interface AiSettings { endpoints?: Endpoint[]; configured: boolean; source: 'environment' | 'settings' | null; last4: string | null; tier: 'paid' | 'free'; enabled: boolean; webhooks_enabled: boolean; webhook_hosts: string[] }
 export interface AiTest { ok: boolean; latency_ms: number; message: string }
 
 /** Something that went wrong with a source without stopping the work. params holds numbers and page or track indexes, never content. */
@@ -325,6 +329,7 @@ export interface SystemHealth {
   database: HealthPart;
   storage: HealthPart & { free_bytes: number; total_bytes: number };
   workers: { id: string; ok: boolean; last_seen_at: string; current_job: string | null; sandbox: { complete: boolean; message: string | null } | null }[];
+  endpoints?: { name: string; ok: boolean; last_call_at: string | null }[];
   google: HealthPart & { last_call_at: string | null };
   backup: HealthPart & { last_at: string | null };
   chain: HealthPart & { last_verified_at: string | null };

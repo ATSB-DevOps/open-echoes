@@ -83,6 +83,10 @@ const PROBLEMS_MS: Record<string, string> = {
 const NO_KEY = 'Kunci API Google belum ditetapkan.';
 /** Sentences that say more than their code does: which rule stopped it is what a person has to know. */
 const SAID_MS: Record<string, string> = {
+  'The selected AI endpoint failed or returned an incomplete answer.': 'Pelayan AI terpilih gagal atau memberikan jawapan yang tidak lengkap.',
+  'The AI destination changed. Start a new job.': 'Destinasi AI berubah. Mulakan kerja baharu.',
+  'The AI server address is not allowed.': 'Alamat pelayan AI tidak dibenarkan.',
+  'The AI server is busy. Echoes will try again.': 'Pelayan AI sibuk. Echoes akan mencuba lagi.',
   'AI is switched off for this installation.': 'AI dimatikan bagi seluruh sistem ini.', 'AI is switched off for this department.': 'AI dimatikan bagi jabatan ini.', 'No Google API key is set.': NO_KEY, 'No Google API key is set. A platform administrator can add one in Settings.': NO_KEY + ' Pentadbir sistem boleh menambahnya dalam Tetapan.',
   "This item's classification is above what this department allows to be sent to AI.": 'Pengelasan item ini melebihi apa yang dibenarkan oleh jabatan ini untuk dihantar kepada AI.', 'The Google key is on the free tier, whose content Google may use. Only public items can be sent.': 'Kunci Google ini menggunakan peringkat percuma, dan Google boleh menggunakan kandungannya. Hanya item umum boleh dihantar.',
   'This department has reached its AI cost limit for today.': 'Jabatan ini telah mencapai had kos AI bagi hari ini.',
@@ -91,7 +95,7 @@ const SAID_MS: Record<string, string> = {
 export const problemText = (e: { code: string; message: string } | null | undefined): string | null => (e ? e.code === 'record_differs' ? differsText(e.message) : say(e.message, SAID_MS[e.message] ?? PROBLEMS_MS[/^http_\d+$/.test(e.code) ? 'http_' : e.code] ?? IN_MALAY[e.code] ?? e.message) : null);
 const ALERTS_MS: Record<string, string> = {
   protection_unavailable: "Perlindungan teks tidak tersedia. Kerja yang dilindungi akan menunggu.",
-  queue_stalled: 'Kerja menunggu terlalu lama dalam giliran.', worker_missing: 'Tiada pekerja yang memproses kerja.', storage_low: 'Ruang storan hampir penuh.', cost_80: 'Kos AI hari ini melebihi 80% daripada had.', cost_100: 'Kos AI hari ini mencapai had, jadi AI dihentikan.',
+  queue_stalled: 'Kerja menunggu terlalu lama dalam giliran.', worker_missing: 'Tiada pekerja yang memproses kerja.', storage_low: 'Ruang storan hampir penuh.', cost_80: 'Kos AI hari ini melebihi 80% daripada had.', cost_100: 'Satu destinasi AI telah mencapai had harian dan dihentikan.',
   restored: 'Echoes telah dipulihkan daripada sandaran. Apa yang dibuat selepas sandaran itu tiada lagi di sini. Ambil maklum jika anda mengetahuinya, dan hubungi pasukan keselamatan anda jika tidak.',
   chain_broken: 'Semakan log audit gagal: log telah diubah, atau tidak sepadan dengan salinan di luar. Biarkan sistem seperti sedia ada dan hubungi pasukan keselamatan anda.', chain_unchecked: 'Log audit tidak disemak lebih daripada dua jam. Lihat log sistem.', heads_not_saved: 'Hujung log audit yang ditandatangani tidak disimpan di luar pangkalan data selama dua hari.', sign_in_failures: 'Banyak cubaan log masuk yang gagal.', backup_old: 'Sandaran terakhir gagal, tiada, atau lebih lama daripada 26 jam.', break_glass_opened: 'Akses kecemasan telah dibuka.', storage_unwritable: 'Ruang storan tidak boleh ditulis, jadi tiada apa-apa boleh disimpan. Lihat log sistem.', clock_wrong: 'Jam pelayan ini, atau jam mesin yang berhubung dengannya, tidak betul: ada masa yang tercatat pada masa hadapan. Betulkan jam itu dahulu.',
   record_differs: 'Rekod satu item bercanggah dengan log audit. Seseorang mungkin telah mengubah pangkalan data. Biarkan sistem seperti sedia ada dan hubungi pasukan keselamatan anda.', mail_unconfirmed: 'Tetapan e-mel telah diubah dan belum disahkan oleh pentadbir sistem yang kedua.',
@@ -100,7 +104,7 @@ const ALERTS_MS: Record<string, string> = {
 /** The settings of a department, as an alert names them. */
 const SETTINGS_MS: Record<string, string> = {
   'automatic picture descriptions': 'huraian gambar automatik', 'picture description language': 'bahasa huraian gambar',
-  'name of the department': 'nama jabatan', 'use of AI': 'penggunaan AI', 'most sensitive material that AI may process': 'bahan paling sensitif yang boleh diproses oleh AI', 'check by a second model': 'semakan oleh model kedua', 'retention period': 'tempoh simpanan',
+  'name of the department': 'nama jabatan', 'use of AI': 'penggunaan AI', 'most sensitive material AI on our own network may process': 'bahan paling sensitif untuk AI di rangkaian sendiri', 'most sensitive material that AI may process': 'bahan paling sensitif yang boleh diproses oleh AI', 'check by a second model': 'semakan oleh model kedua', 'retention period': 'tempoh simpanan',
   "certifying one's own work": 'pengesahan kerja sendiri', 'daily AI cost limit': 'had kos AI harian', 'websites for import': 'laman web untuk import', 'sensitivity chosen for new files': 'pengelasan yang dipilih untuk fail baharu',
 };
 /** Different troubles under one name: the backup itself, or its copy in another place. Null for a sentence that is new. */

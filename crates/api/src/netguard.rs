@@ -15,6 +15,9 @@ pub enum Reach {
     Public,
     /// Also private networks, for hosts that a platform administrator listed. Never this machine or the networks of Echoes.
     Listed,
+    /// AI endpoints must stay exclusively on one side of the boundary.
+    Private,
+    Outside,
     /// Also the networks of Echoes: a mail server often stands beside it.
     Mail,
     /// Anywhere, for the test suite.
@@ -67,6 +70,14 @@ fn allowed(reach: Reach, ip: IpAddr, own: &[IpNet]) -> bool {
         Reach::Test => true,
         Reach::Public => is_public(ip),
         Reach::Mail => is_public(ip) || is_private(ip),
+        Reach::Private => {
+            let private = match ip {
+                IpAddr::V4(v) => v.is_private(),
+                IpAddr::V6(v) => v.is_unique_local(),
+            };
+            private && !own.iter().any(|n| n.contains(&ip))
+        }
+        Reach::Outside => is_public(ip) && !own.iter().any(|n| n.contains(&ip)),
         Reach::Listed => (is_public(ip) || is_private(ip)) && !own.iter().any(|n| n.contains(&ip)),
     }
 }
@@ -131,7 +142,7 @@ pub async fn resolve(cfg: &Config, host: &str, port: u16, reach: Reach) -> Resul
     if addresses.is_empty() {
         return Err(AppError::bad("host_not_found", "That host name could not be found."));
     }
-    let own = if reach == Reach::Listed { own_networks(cfg) } else { vec![] };
+    let own = if matches!(reach, Reach::Listed | Reach::Private | Reach::Outside) { own_networks(cfg) } else { vec![] };
     if addresses.iter().all(|a| allowed(reach, a.ip(), &own)) {
         return Ok(addresses);
     }
@@ -175,6 +186,12 @@ mod tests {
             assert!(may(Reach::Listed, ip) && may(Reach::Mail, ip), "{ip}");
         }
         assert!(!may(Reach::Public, "10.4.0.9"));
+        for ip in ["10.4.0.9", "192.168.7.7", "fc00::9"] {
+            assert!(may(Reach::Private, ip) && !may(Reach::Outside, ip));
+        }
+        for ip in ["172.18.0.5", "::ffff:172.18.0.5", "::1", "127.0.0.1", "100.64.0.1", "169.254.169.254", "8.8.8.8"] {
+            assert!(!may(Reach::Private, ip));
+        }
     }
 
     #[tokio::test]

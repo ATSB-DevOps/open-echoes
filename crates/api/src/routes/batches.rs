@@ -355,20 +355,29 @@ async fn value(tx: &mut Tx, ctx: &Ctx, row: &BatchRow, role: Role) -> Result<Val
 async fn values(tx: &mut Tx, ctx: &Ctx, rows: &[BatchRow], role: impl Fn(Uuid) -> Option<Role>) -> Result<Vec<Value>> {
     let mut totals = totals(tx, &rows.iter().map(|r| r.id).collect::<Vec<_>>()).await?;
     let people = People::load(tx, rows.iter().map(|r| Some(r.created_by))).await?;
-    let unfinished: Vec<Uuid> = rows.iter().filter(|r| r.finished_at.is_none()).map(|r| r.department_id).collect();
-    let capped = queue::at_their_limit(tx, &unfinished).await?;
-    let pause = queue::provider_pause(&ctx.state).map(|p| now() + p);
+    let waiting: Vec<(Uuid, Uuid, String, bool)> =
+        sqlx::query_as("SELECT DISTINCT lane,department_id,coalesce(endpoint->>'url',''),coalesce((endpoint->>'local')::boolean,false) FROM jobs WHERE lane=ANY($1) AND status='queued'")
+            .bind(rows.iter().map(|r| r.id).collect::<Vec<_>>())
+            .fetch_all(&mut **tx)
+            .await?;
+    let paid: Vec<_> = waiting.iter().filter(|row| !row.3).map(|row| row.1).collect();
+    let capped = queue::at_their_limit(tx, &paid).await?;
     let mut ring = Keyring::new(&ctx.state);
     let mut out = vec![];
     for r in rows {
         let t = totals.remove(&r.id).unwrap_or_default();
         let key = ring.department(tx, r.department_id).await?;
-        let waits = match pause {
-            _ if t.of("received") == 0 => Value::Null,
-            _ if capped.contains(&r.department_id) => json!({"reason": "cost_cap", "until": text(start_of_today() + Duration::days(1))}),
-            Some(until) => json!({"reason": "provider", "until": text(until)}),
-            None => Value::Null,
-        };
+        let mut waits = Value::Null;
+        for (_, d, url, local) in waiting.iter().filter(|(lane, ..)| *lane == r.id) {
+            if !local && capped.contains(d) {
+                waits = json!({"reason":"cost_cap","until":text(start_of_today()+Duration::days(1))});
+            } else if let Some(p) = queue::provider_pause(&ctx.state, url) {
+                waits = json!({"reason":"provider","until":text(now()+p)});
+            } else {
+                waits = Value::Null;
+                break;
+            }
+        }
         out.push(json!({
             "id": r.id, "workspace_id": r.workspace_id, "department_id": r.department_id, "name": key.open_str(name_place(&r.id.to_string()), &r.name_sealed)?,
             "urgent": r.urgent, "created_by": people.get(Some(r.created_by)), "created_at": text(r.created_at), "finished_at": text_opt(r.finished_at),

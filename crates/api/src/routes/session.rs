@@ -448,6 +448,7 @@ async fn me_value(conn: &mut PgConnection, access: &Access, session: Option<Uuid
     let proposals: Vec<Value> = custody::proposals(&mut *conn, access, None).await?.into_iter().map(|p| p.1).collect();
     Ok(json!({
         "user": {"id": user.id, "email": user.email, "display_name": user.display_name, "mfa_method": user.mfa_method, "locale": user.locale},
+        "text_ai": crate::broker::openai::notices(conn).await?,
         "grants": grants, "break_glass": glass, "organisation": auth::organisation(conn).await?, "session_id": session, "sso": sso,
         "totp_required": totp_required, "suspended": suspended, "admin_proposals": proposals,
     }))

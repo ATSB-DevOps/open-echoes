@@ -7,7 +7,7 @@ between them, and takes an interview from recording to a signed, locked statemen
 
 Choose **Other** under **Also translate into** or **Into** for 31 additional written languages, including Traditional Chinese. Echoes was tested most with Malay, English, Mandarin and Tamil. Have a speaker of the selected language check the translation. Choosing a translation does not tell the speech model which languages to expect.
 
-**This is a prototype.** Speech, document reading, picture descriptions and translation use Google's Gemini API, so the material you process is sent to Google. Echoes blocks
+**This is a prototype.** Google Gemini is the default. Speech, second readings, scans and picture descriptions use Google. Text goes to the selected provider. Echoes blocks
 material classified above "internal" by default, records every call, and asks Google not to store requests. Use a paid Google key: Google says it uses
 content from free keys to improve its products.
 
@@ -15,6 +15,7 @@ What else leaves the server, and only when it is set up:
 
 | To whom | What |
 |---|---|
+| Configured text AI servers | Text for translation, summaries, extraction and statement drafts, including eligible glossary terms for translation |
 | The mail provider (Postmark or your SMTP server) | Addresses and names of people, sign-in codes, invitation links, links to set a new password, notices without case content, and the signed heads of the audit logs |
 | The sign-in service (OpenID Connect) | Who signs in, and when. The Authentik that comes with Echoes runs on this server; any other one is somebody else's |
 | Cloudflare or another tunnel or load balancer in front | Everything that passes: it decrypts the traffic, recordings and passwords included |
@@ -42,7 +43,7 @@ echo "ECHOES_MODELS=$PWD/models" >> .env
 docker compose up -d --build --wait
 ```
 
-Open `https://<host>:8443`, enter the setup code printed by `init.sh`, then add the Google key under Settings.
+Open `https://<host>:8443`, enter the setup code printed by `init.sh`, then configure AI under Settings. Only Google jobs need a Google key.
 
 `init.sh` works without root, too. If it cannot give the folder `audit-heads` to the user of the service, it stops and names the one command that has to be run with
 `sudo`. Where Docker maps its users to others (rootless, `userns-remap`), the folder has to belong to what user 10001 is there. Echoes raises an alert when it cannot save the heads.
@@ -193,12 +194,20 @@ docker compose up -d --wait
 - The signing key of the audit logs and its fingerprint stay the same.
 - Without Docker: stop `echoes-api`, run `/opt/echoes/bin/echoes-api rotate-master-key OLD_KEY_FILE NEW_KEY_FILE` as the user `echoes` with the settings of `/etc/echoes/echoes.env`, and put the new key there as `ECHOES_MASTER_KEY`.
 
+## OpenAI-compatible text servers
+
+Set ECHOES_LOCAL_AI_HOSTS on the API to exact comma-separated host names or private IPs without ports, for example gpu.example.test,10.4.0.9. Restart the API after changes. An empty list permits no own-network servers. Use a dedicated inference host outside the Echoes machine, trusted proxies and container networks. Every address returned must be private (RFC 1918 or IPv6 unique local). Only listed private servers may use plain HTTP. Prefer HTTPS to protect text and bearer keys. Outside servers require public HTTPS. The API checks DNS and pins the connection on every request, with redirects and proxies disabled.
+
+Block outbound internet from local inference servers. Some can forward requests to cloud services. Check the model locally before confirming it in Settings. See the administrator guide in the repository. The server must accept GET /v1/models and POST /v1/chat/completions with a JSON schema. Test with invented text before handling case material. Do not rely on the models list alone.
+
+ECHOES_GOOGLE_PARALLEL sets the concurrent call limit separately for Google and each origin. Back-off is independent. Google and all outside endpoints share one daily cost limit per department. Local calls are counted at zero cost. For an outside endpoint enter one USD price per million combined tokens. Missing usage is estimated. Check invoices. A changed endpoint stops existing jobs from sending there or silently switching to another service. The register identifies the destination and Health shows its latest outcome.
+
 ## Not built yet
 
 Asked for or planned, and not in this version:
 
 - **Connectors.** No Google Drive, no Microsoft 365 (OneDrive, SharePoint), no S3 and no watched folders. Material comes in by upload, recording, or the address of a web page. Files are stored on the disk of the server only.
-- **Local models.** Speech, translation and reading of scans need Google. Without a Google key nothing is transcribed or translated.
+- **Local speech and vision.** Speech, second readings, scans and picture descriptions still need Google. Text jobs can run locally without Google.
 - **Old Office files** (.doc, .xls, .ppt). Echoes recognises them and asks for .docx, .xlsx or .pptx.
 - **Translated PDFs that keep their layout.** A translated PDF is a new document with the source and the translation side by side. Word, Excel and PowerPoint files do keep theirs.
 - **Local measurements and GPU packages.** The planned comparison of accuracy between Google and local models, and packages for servers with GPUs, wait for the local models. So does a gateway between Echoes and several models.
@@ -226,7 +235,7 @@ Make the key under Integrations: a service account with the scopes `items:read` 
 
 **Who is next.** What a person asked for goes first, then urgent batches, then what Echoes starts by itself, then the other batches. Within each of these the departments take turns, and within a department its people and batches. Whoever has waited 10 minutes without being served moves up one step, and another after each further 10 minutes, so nothing waits for ever.
 
-When a department reaches its cost limit of the day, its batches wait until the next day or until the limit is raised; they do not fail. The same goes while Google refuses for longer than a minute.
+When a department reaches its daily limit, paid batch jobs wait until the next day or until the limit is raised. Local work continues. A provider pause longer than a minute holds only batch work for that provider.
 
 ## Logs
 
@@ -236,7 +245,7 @@ Docker keeps at most 5 files of 20 MB for each service. An installation made bef
 
 | Folder | What |
 |---|---|
-| `crates/api` | Rust service: access, encryption, audit, Google calls, integration API |
+| `crates/api` | Rust service: access, encryption, audit, AI calls, integration API |
 | `workers` | Python worker: audio, documents, exports. Has no internet route |
 | `web` | Browser app |
 | `deploy` | Docker, bare metal, backup, sign-in and monitoring set-up |

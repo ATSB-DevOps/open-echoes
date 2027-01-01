@@ -92,3 +92,13 @@ worker_stopped The worker was stopped while it was doing this job.
 worker_storage The worker has no room to work in.
 xml_refused This file contains XML definitions that are not allowed in Office files.
 protection_unavailable Text protection is unavailable. Echoes will try again.
+model_billing The selected AI endpoint failed or returned an incomplete answer.
+model_busy The selected AI endpoint failed or returned an incomplete answer.
+model_key_refused The selected AI endpoint failed or returned an incomplete answer.
+model_refused The selected AI endpoint failed or returned an incomplete answer.
+model_unavailable The selected AI endpoint failed or returned an incomplete answer.
+model_output_invalid The selected AI endpoint failed or returned an incomplete answer.
+model_error The selected AI endpoint failed or returned an incomplete answer.
+policy_denied The AI destination changed. Start a new job.
+policy_denied The AI server address is not allowed.
+model_busy The AI server is busy. Echoes will try again.

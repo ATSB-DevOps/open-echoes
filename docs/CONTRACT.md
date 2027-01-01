@@ -8,7 +8,7 @@ If you need to change it, change this file in the same edit as the code, and kee
 - Product name: **Echoes**. Maker: **Ordinexis**.
 - Everything is used from a browser. No runtime CDN, font, analytics or telemetry calls. All libraries
   are installed at build time from lock files and served by us.
-- The only external service is Google's Gemini API, called **only** from the API process (the "model
+- AI uses Google's Gemini API by default or configured text endpoints, called **only** from the API process (the "model
   broker"). The worker and the database have no internet route.
 - Docker Compose is the primary deployment. The same three programs also run on bare metal under systemd,
   so nothing may assume a container: all paths, ports and secrets come from environment variables.
@@ -476,7 +476,7 @@ the TypeScript types in web/src/lib/types.ts**; the API returns those fields. Ex
   carries totp_uri and totp_secret. POST /auth/code/resend -> {sent_to, resend_after_s}. When mail is down, /auth/login (after a correct password), resend and step-up answer 503 mail_unavailable. A used-up or old ticket answers 410 ticket_expired.
 - Links put the token after the #, so it never reaches a server log or a Referer: invite_url = PUBLIC_URL/invite#TOKEN, reset_url = PUBLIC_URL/reset#TOKEN. POST /users/{id}/invite -> {invite_url, mailed}.
   After OIDC, if Echoes must ask for its own code, the callback redirects to PUBLIC_URL/#next=...&ticket=...&sent_to=... (same names as above). A failed OIDC sign-in redirects to PUBLIC_URL/?signin_error=CODE.
-- POST /auth/step-up -> {ticket, method:"email"|"totp", sent_to?, resend_after_s?}. step_up is sent in the body of: POST /break-glass, PUT /me/mfa, PATCH /settings/mail, PATCH /settings/ai (only when gemini_api_key is present),
+- POST /auth/step-up -> {ticket, method:"email"|"totp", sent_to?, resend_after_s?}. step_up is sent in the body of: POST /break-glass, PUT /me/mfa, PATCH /settings/mail, PATCH /settings/ai (when endpoints or gemini_api_key is present),
   POST /service-accounts/{id}/keys, POST /items/{id}/dispose. A wrong code answers 400 invalid_code and the same ticket can be tried again (5 times).
 - PUT /me/mfa answers 400 invalid_totp when the authenticator code is wrong and invalid_code when the step_up code is wrong, because the page asks for both.
 - status also has mail:{configured, working}. me.user and User have mfa_method "email"|"totp"; User also has local_allowed (PATCH /users/{id} {local_allowed}). mfa_enrolled is dropped.
@@ -513,7 +513,7 @@ The first deployments are cloud hosted, reached over the internet, usually witho
 - Messages sent: sign-in code, invitation, admin or self password reset, security notice (new device, password changed, MFA changed, API key created), and optional alert notices to admins. In the user's language (en, ms), plain text plus simple HTML,
   no remote images. Never titles, names of cases or people other than the recipient, or any content. Mail is queued in a table with retries (a code is dropped once expired); message kind, recipient user id, provider message id and
   outcome are audited, never the code or the link.
-- Outbound hosts are now: Google, the configured mail host, and allowed webhook and web-import hosts. The UI's "what leaves this server" panel in Settings lists exactly these, from GET /settings/egress.
+- Outbound hosts include Google, configured text AI endpoints, the configured mail host, and allowed webhook and web-import hosts. The UI's "what leaves this server" panel in Settings lists exactly these, from GET /settings/egress.
 - Cloud: X-Robots-Tag noindex and robots.txt disallow all; sign-in limits per address and per account; the setup page closes for good after first use; /healthz and /readyz reveal nothing.
 
 ## 14. Large uploads and running behind Cloudflare Tunnel (takes precedence over section 6 where it differs)
@@ -1945,6 +1945,9 @@ The table is compared with the source by tests/unit/asks.test.ts: a new one has 
 | pages/people.tsx | Dialog | Invitation sent | asks nothing |
 | pages/people.tsx | Dialog | Invite someone | not a word about something: nothing stands confirmed until it is sent; asks before what was entered is dropped |
 | pages/reports.tsx | Confirm | Stop this schedule | about one entry that does not change while it is open; the server refuses when it is gone |
+| pages/settings.tsx | Agree | local-ai | changing the model, name, address or network |
+| pages/settings.tsx | Check | Our own network | removing the endpoint or leaving without saving |
+| pages/settings.tsx | StepUp | Save text AI settings | a fresh code for the settings on the page, cleared on closing |
 | pages/settings.tsx | Check | Use AI in this system | a choice for what comes next: sent only with the form, and the page says what it means |
 | pages/settings.tsx | StepUp | Save the new key | confirmed with a fresh code for exactly what the title says; it holds what was entered before |
 | pages/settings.tsx | StepUp | Approve the email settings | the settings, or who changed them: the button waits until somebody has looked again |
@@ -2162,7 +2165,7 @@ A batch is finished when no file is missing, received or working. finished_at is
 | 50 unfinished batches for each person or service account | 409 too_many_batches |
 | 300 requests a minute for each API key, as before | 429 rate_limited with Retry-After |
 
-**Costs and the provider.** A batch waits, and does not fail, when its department has reached the cost limit of the day (until the next day, or until the limit is raised), and while Google refuses for longer than a minute. Batch.waits says so, no job of it is handed out, and what was under way goes back to its place in the queue without counting as an attempt. Single files are refused as before. One exception: a file that has used up the whole limit of a day by itself fails with policy_denied, or it would do so every day.
+**Costs and the provider.** Paid batch jobs wait when the department reaches its daily cost limit, until the next day or until the limit is raised. Local jobs continue. A provider pause longer than a minute holds jobs for that provider. Affected batch jobs already under way go back into the queue without counting as an attempt. Individual paid calls are refused at the limit. One exception: a file that has used up the whole limit of a day by itself fails with policy_denied, or it would do so every day.
 
 ### Log and webhook
 
@@ -2254,3 +2257,12 @@ The separate regression set in `pii/tests/examples.jsonl` uses repeated sentence
 - POST /search keeps its scope, access checks and size-only audit. It uses one read snapshot, newest first across all accessible live items. Each item must contain every space-separated piece, in any order and on any lines or in the title. Double quotes keep a phrase together on one line. Only the stored text confirms a hit. Titles and current original lines alone count.
 - Exact substring hits come first. With fewer than five exact passages or title hits, similar items follow, with similar true. An unquoted word of four to seven letters allows one insertion, deletion or substitution anywhere, longer words two. Tamil vowel signs and other marks belong to the word and count separately after normalization. Han characters require exact pieces. At most five passages per item and fifty hits in all. truncated signals a limit and unsearched counts accessible items left at the eight second cutoff.
 - In the browser MiniSearch loads on demand. Cases, case item titles, people and loaded glossary terms use local filters. Find in a transcript counts matching lines, including the displayed translation and lines outside the visible window. Enter and Shift+Enter move forward and back without seeking the player. Escape closes find. Exact pieces come before word prefixes and spelling suggestions. Intl.Segmenter separates words where available. The fallback keeps Tamil marks and uses overlapping Han pairs. These indexes live only in the mounted page.
+
+## 46. Text AI (0.6.0)
+
+- Google remains the default for every job and the only option for speech, second readings, OCR and picture description. The API alone contacts the model. Text jobs can run without a Google key.
+- GET /settings/ai additionally gives platform administrators endpoints. PATCH /settings/ai with endpoints replaces the list and requires platform admin and step_up. Each entry has a unique name, url (origin only), model, local, confirmed (default false), usd_per_million (positive for outside), purposes and an optional write-only api_key. Omit to retain at the same name and origin, send an empty string to clear. has_key and revision are server-managed. A purpose occurs at most once across the list. Only translate (including translate_file), summary, extract (job extraction) and statement_draft are allowed.
+- POST /settings/ai/test?endpoint=name runs GET /v1/models and POST /v1/chat/completions with synthetic input for each assigned purpose. No query keeps the Google key test. GET /me includes text_ai with name, local, confirmed and purposes. GET /system/health includes endpoints with name, ok and last_call_at. The Google status refers only to Google or its stand-in.
+- settings.text_ai stores metadata and a separately sealed map of keys. jobs.endpoint is the public snapshot at enqueue, null for Google including older jobs. Manual retries take the current assignment. Automatic retries keep the snapshot. Check the assignment and revision at every call and after masking. On a change refuse the job, never substitute a provider. The installation and department switches cover all providers. Each department has max_ai_classification for outside AI including Google and max_local_ai_classification for its own network, both default internal. Apply the same gate to glossary terms. Restricted local content also requires confirmed. Only Google has the free-tier gate.
+- Own network requires the exact host in ECHOES_LOCAL_AI_HOSTS and private addresses outside Echoes services. Only those hosts may use HTTP. Outside requires public HTTPS. Resolve and check all addresses again for each call, pin the connection, disable redirects and proxies. Mask text before building messages. Use the registered prompt and response_format json_schema. Require finish_reason stop, no refusal and a matching JSON answer. Keep the translation worker's missing-line retries.
+- Register openai_local or openai_outside with the actual origin in host and the configured model. Hash the exact body bytes, including the empty body for models. Policy refusals have no request hash because nothing was sent. Tests have no department or job. Count local calls at zero cost. Charge outside calls in USD for combined prompt and completion tokens, estimating from body size when usage is absent. Google and all outside endpoints share one daily department cap. Local calls are exempt. Concurrent places and back-off are independent per origin. A batch reports a wait only when all queued destinations are paused.

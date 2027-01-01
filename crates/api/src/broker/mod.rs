@@ -2,6 +2,7 @@
 
 pub mod google;
 pub(crate) mod masks;
+pub mod openai;
 pub mod places;
 pub mod policy;
 pub mod prompts;
@@ -29,6 +30,7 @@ use uuid::Uuid;
 /// On whose behalf a call is made.
 #[derive(Clone)]
 pub struct Caller {
+    pub(crate) token_hash: Vec<u8>,
     pub department: Uuid,
     pub item: Uuid,
     pub job: Uuid,
@@ -37,6 +39,7 @@ pub struct Caller {
 
 /// What is asked of a model, before the vocabulary of the department is added.
 struct Ask<'a> {
+    media: Option<(&'a str, &'a str, &'a str)>,
     purpose: &'a str,
     model: String,
     prompt: Option<&'static prompts::Prompt>,
@@ -50,6 +53,7 @@ struct Term {
 }
 
 struct Passed {
+    model: String,
     call_id: Uuid,
     answer: Answer,
     masks: Option<masks::Call>,
@@ -95,7 +99,7 @@ fn policy_denied(message: &str) -> AppError {
 /// from the terms that may go with it, so that the register holds the hash of exactly what is sent.
 async fn send(state: &AppState, caller: &Caller, place: Place, ask: Ask<'_>, build: impl Fn(&[Term]) -> Value) -> Result<Passed> {
     let mut findings = None;
-    let (ready, key, call_id, masks) = loop {
+    let (ready, key, call_id, masks, model, custom) = loop {
         let mut tx = Tx::system(state).await?;
         // One at a time per department, or calls that start together would all pass below the same limit.
         sqlx::query("SELECT pg_advisory_xact_lock(19, hashtext($1::text))").bind(caller.department).execute(&mut *tx).await?;
@@ -107,15 +111,31 @@ async fn send(state: &AppState, caller: &Caller, place: Place, ask: Ask<'_>, bui
             .fetch_optional(&mut *tx)
             .await?
             .ok_or_else(AppError::not_found)?;
+        // A manual retry can reuse this job id with a different destination while masking runs.
+        let (saved, kind): (Option<Value>, String) =
+            sqlx::query_as("SELECT endpoint, kind FROM jobs WHERE id=$1 AND token_hash=$2 AND status='running' AND lease_until > now()")
+                .bind(caller.job)
+                .bind(&caller.token_hash)
+                .fetch_optional(&mut *tx)
+                .await?
+                .ok_or_else(crate::jobs::lease_lost)?;
+        let endpoint: Option<openai::Endpoint> = saved.map(serde_json::from_value).transpose()?;
+        let local = endpoint.as_ref().is_some_and(|e| e.local);
+        let model = endpoint.as_ref().map_or_else(|| ask.model.clone(), |e| e.model.clone());
         let facts = Facts {
             installation_enabled: ai.enabled,
-            key_present: ai.key.is_some(),
+            key_present: endpoint.is_some() || ai.key.is_some(),
             department_enabled: department.ai_enabled,
             classification: classification.parse::<Classification>()?,
-            max_classification: department.max_ai_classification,
-            free_tier: ai.tier != "paid",
-            spent_today_usd: spent_today(&mut tx, caller.department).await?,
-            daily_cap_usd: department.daily_cost_cap_usd,
+            max_classification: if local {
+                let max = department.max_local_ai_classification;
+                if endpoint.as_ref().is_some_and(|e| e.confirmed) { max } else { max.min(Classification::Confidential) }
+            } else {
+                department.max_ai_classification
+            },
+            free_tier: endpoint.is_none() && ai.tier != "paid",
+            spent_today_usd: if local { 0. } else { spent_today(&mut tx, caller.department).await? },
+            daily_cap_usd: if local { None } else { department.daily_cost_cap_usd },
         };
         let entry = Entry {
             masking: json!({"masked":false}),
@@ -126,12 +146,28 @@ async fn send(state: &AppState, caller: &Caller, place: Place, ask: Ask<'_>, bui
             requested_by: caller.requested_by,
             classification: Some(classification),
             purpose: ask.purpose.to_owned(),
-            model: ask.model.clone(),
+            model: model.clone(),
+            endpoint: endpoint.clone(),
             prompt: ask.prompt,
             input_sha256: ask.input_sha256.clone(),
             audio_ms: ask.audio_ms,
         };
-        let key = match (decide(&facts), ai.key) {
+        let expected = openai::purpose(&kind);
+        let changed = || policy::Refusal { reason: "destination_changed", message: "The AI destination changed. Start a new job." };
+        let mut decision = decide(&facts);
+        let mut key = ai.key;
+        if let Some(e) = &endpoint {
+            key = openai::current(&mut tx, state, e).await?;
+            if expected != Some(ask.purpose) || key.is_none() {
+                decision = Err(changed())
+            }
+        } else if (expected.is_some() && expected != Some(ask.purpose))
+            || (openai::PURPOSES.contains(&ask.purpose)
+                && openai::list(&mut tx).await?.iter().any(|e| e.purposes.iter().any(|p| p == ask.purpose)))
+        {
+            decision = Err(changed())
+        }
+        let key = match (decision, key) {
             (Ok(()), Some(key)) => key,
             (refusal, _) => {
                 let (reason, message) = refusal.err().map_or(("no_key", "No Google API key is set."), |r| (r.reason, r.message));
@@ -150,28 +186,60 @@ async fn send(state: &AppState, caller: &Caller, place: Place, ask: Ask<'_>, bui
         let terms = if ask.glossary { glossary(&mut tx, state, caller.department, &facts).await? } else { vec![] };
         let call_id = entry.id;
         let mut entry = entry;
-        let mut body = build(&terms);
+        let mut input = build(&terms);
         let masks = if department.mask_before_ai && matches!(ask.purpose, "translate" | "summary" | "extract" | "statement_draft") {
-            let text = &mut body["input"][0]["text"];
-            let mut input: Value = serde_json::from_str(text.as_str().ok_or_else(invalid_output)?)?;
             let texts = masks::strings(&mut input);
             let Some(found) = findings.as_ref().filter(|f: &&masks::Findings| f.texts == texts) else {
                 tx.commit().await?;
-                findings = Some(masks::examine(state, texts).await?);
+                findings = Some(match masks::examine(state, texts).await {
+                    Ok(found) => found,
+                    Err(err) => {
+                        let mut tx = Tx::system(state).await?;
+                        entry.refuse(&mut tx, state, "masking").await?;
+                        tx.commit().await?;
+                        return Err(err);
+                    }
+                });
                 continue;
             };
             // Rebuilt with current glossary. protect rejects changed strings and reads
             // the latest rules, speaker names and spellings under the item lock.
-            let call = masks::protect(found, &mut tx, state, caller, &mut input).await?;
+            let call = match masks::protect(found, &mut tx, state, caller, &mut input).await {
+                Ok(call) => call,
+                Err(err) => {
+                    drop(tx);
+                    let mut tx = Tx::system(state).await?;
+                    entry.refuse(&mut tx, state, "masking").await?;
+                    tx.commit().await?;
+                    return Err(err);
+                }
+            };
             entry.masking = call.record.clone();
-            *text = input.to_string().into();
+
             Some(call)
         } else {
             None
         };
-        let ready = entry.open(&mut tx, state, &body).await?;
+        let (body, client) = match (&endpoint, ask.prompt) {
+            (Some(e), Some(p)) => {
+                let client = match e.client(&state.cfg).await {
+                    Ok(c) => c,
+                    Err(_) => {
+                        entry.refuse(&mut tx, state, "address_not_allowed").await?;
+                        tx.commit().await?;
+                        return Err(policy_denied("The AI server address is not allowed."));
+                    }
+                };
+                (openai::body(e, p, &input), Some(client))
+            }
+            (None, Some(p)) if ask.purpose != "transcribe" => {
+                (google::text_body(&model, p.text, &input.to_string(), ask.media, p.schema()), None)
+            }
+            _ => (input, None),
+        };
+        let ready = entry.open(&mut tx, state, &body, client).await?;
         tx.commit().await?;
-        break (ready, key, call_id, masks);
+        break (ready, key, call_id, masks, model, endpoint.is_some());
     };
     let answer = match ready.send(state, key, Some(place)).await? {
         Ok(answer) => answer,
@@ -180,10 +248,14 @@ async fn send(state: &AppState, caller: &Caller, place: Place, ask: Ask<'_>, bui
             if let Some(seconds) = f.retry_after.filter(|_| f.transient) {
                 crate::jobs::wait_for_provider(state, caller.job, seconds).await?;
             }
-            return Err(to_error(f));
+            let mut err = to_error(f);
+            if custom {
+                err.message = "The selected AI endpoint failed or returned an incomplete answer.".into()
+            }
+            return Err(err);
         }
     };
-    Ok(Passed { call_id, answer, masks })
+    Ok(Passed { call_id, answer, masks, model })
 }
 
 fn to_error(f: Failure) -> AppError {
@@ -196,6 +268,7 @@ fn to_error(f: Failure) -> AppError {
             "model_unavailable",
             "Google could not be reached or is not available right now.",
         ),
+        ("invalid_output", _) => invalid_output(),
         ("incomplete", _) => AppError::new(StatusCode::BAD_GATEWAY, "model_error", "The model stopped before it was finished."),
         ("authentication" | "permission_denied" | "http_401" | "http_403", _) => AppError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -242,6 +315,7 @@ pub async fn transcribe(state: &AppState, caller: &Caller, place: Place, meta: T
     // A length that is missing is taken from the size, or the estimated cost would be next to nothing.
     let audio_ms = if meta.duration_ms > 0 { meta.duration_ms } else { flac.len() as i64 / 16 };
     let ask = Ask {
+        media: None,
         purpose: "transcribe",
         model: model.clone(),
         prompt,
@@ -368,7 +442,8 @@ pub async fn generate(state: &AppState, caller: &Caller, place: Place, purpose: 
     }
     let model = state.cfg.model_text.clone();
     let media = media.as_ref().map(|(mime, data)| ("image", mime.as_str(), data.as_str()));
-    let ask = Ask { purpose, model: model.clone(), prompt: Some(prompt), input_sha256, audio_ms: None, glossary: purpose == "translate" };
+    let ask =
+        Ask { media, purpose, model: model.clone(), prompt: Some(prompt), input_sha256, audio_ms: None, glossary: purpose == "translate" };
     let build = |terms: &[Term]| {
         let mut input = input.clone();
         if purpose == "translate" {
@@ -377,9 +452,9 @@ pub async fn generate(state: &AppState, caller: &Caller, place: Place, purpose: 
             input["glossary"] =
                 used.filter_map(|t| Some(json!({"term": t.term, "translation": t.translations[&target].as_str()?}))).collect();
         }
-        google::text_body(&model, prompt.text, &input.to_string(), media, prompt.schema())
+        input
     };
-    let Passed { call_id, answer, masks } = send(state, caller, place, ask, build).await?;
+    let Passed { call_id, answer, masks, model } = send(state, caller, place, ask, build).await?;
     let mut output = parse_output(&answer.text).filter(|o| prompts::shape_ok(purpose, o)).ok_or_else(invalid_output)?;
     if let Some(call) = masks {
         call.restore(&mut output)?;
@@ -397,6 +472,7 @@ pub async fn test_key(state: &AppState, key: String, user: Uuid) -> Result<(bool
     let model = state.cfg.model_text.clone();
     let body = google::text_body(&model, "Answer with ok set to true.", "Connection test.", None, schema);
     let entry = Entry {
+        endpoint: None,
         masking: json!({"masked":false}),
         id: Uuid::new_v4(),
         department: None,
@@ -411,7 +487,7 @@ pub async fn test_key(state: &AppState, key: String, user: Uuid) -> Result<(bool
         audio_ms: None,
     };
     let mut tx = Tx::system(state).await?;
-    let ready = entry.open(&mut tx, state, &body).await?;
+    let ready = entry.open(&mut tx, state, &body, None).await?;
     tx.commit().await?;
     let started = Instant::now();
     let result = ready.send(state, key, None).await?;

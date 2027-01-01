@@ -10,7 +10,7 @@ static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 const BASE: i64 = 14;
 /// Rows that a change has to rewrite in the data below: change, table, how many. Each table that a migration after BASE writes
 /// to needs a line here, and data in seed() that it finds.
-const EXPECTED: [(i64, &str, i64); 4] = [
+const EXPECTED: [(i64, &str, i64); 5] = [
     // The six built-in templates, and in each of the two departments the one that still has the old closing.
     (15, "templates", 8),
     // In each department the draft and the one in review, not those that were read back, signed or locked.
@@ -19,6 +19,7 @@ const EXPECTED: [(i64, &str, i64); 4] = [
     (19, "jobs", 4),
     // In each department all four, one of them without an answer.
     (21, "renditions", 8),
+    (26, "settings", 1),
 ];
 /// Tables that a change makes anew, with all their rows whatever the policies say, because it adds a column that is worked out.
 const MADE_ANEW: [(i64, &str); 1] = [(22, "jobs")];

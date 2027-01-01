@@ -19,6 +19,7 @@ use uuid::Uuid;
 /// What a call is for. A key test has no department, item or job.
 #[derive(Clone)]
 pub struct Entry {
+    pub endpoint: Option<super::openai::Endpoint>,
     pub id: Uuid,
     pub department: Option<Uuid>,
     pub item: Option<Uuid>,
@@ -35,27 +36,35 @@ pub struct Entry {
 /// An entry that is ready to be sent: the exact bytes, and what they may cost.
 pub struct Ready {
     entry: Entry,
+    client: Option<reqwest::Client>,
     body: Vec<u8>,
     estimate_usd: f64,
 }
 
 impl Entry {
+    fn cost(&self, input: i64, output: i64) -> f64 {
+        match &self.endpoint {
+            None => google::cost_usd(&self.model, input, output),
+            Some(e) => e.cost(input, output),
+        }
+    }
     pub async fn refuse(&self, tx: &mut Tx, state: &AppState, reason: &str) -> Result<()> {
         self.insert(tx, state, "refused", Some(reason), None, None).await?;
         let detail = json!({"purpose": self.purpose, "model": self.model, "reason": reason});
         self.audit(tx, state, "model.refused", detail, &[("input", Some(&self.input_sha256))], Marks::new()).await
     }
     /// The caller commits before anything is sent.
-    pub async fn open(self, tx: &mut Tx, state: &AppState, body: &Value) -> Result<Ready> {
+    pub async fn open(self, tx: &mut Tx, state: &AppState, body: &Value, client: Option<reqwest::Client>) -> Result<Ready> {
         let (input, output) = google::estimate_tokens(body, self.audio_ms);
-        let estimate_usd = google::cost_usd(&self.model, input, output);
-        let body = serde_json::to_vec(body)?;
+        let body = if body.is_null() { Vec::new() } else { serde_json::to_vec(body)? };
+        let estimate_usd =
+            if self.endpoint.is_some() { self.cost(body.len() as i64 / 3, body.len() as i64 / 3) } else { self.cost(input, output) };
         let sha = sha256_hex(&body);
         self.insert(tx, state, "sent", None, Some(&sha), Some(estimate_usd)).await?;
         let detail = json!({"purpose": self.purpose, "model": self.model, "status": "sent"});
         let hashes = [("input", Some(&self.input_sha256)), ("request", Some(&sha))];
         self.audit(tx, state, "model.call", detail, &hashes, Marks::new()).await?;
-        Ok(Ready { entry: self, body, estimate_usd })
+        Ok(Ready { client, entry: self, body, estimate_usd })
     }
 
     /// Without an item there is only the fixed text of the key test. A key that was destroyed meanwhile cannot be used.
@@ -116,8 +125,8 @@ impl Entry {
         .bind(self.item)
         .bind(self.job)
         .bind(&self.purpose)
-        .bind(if state.cfg.is_google() { "google" } else { "test" })
-        .bind(state.cfg.provider_host())
+        .bind(if let Some(e)=&self.endpoint{if e.local{"openai_local"}else{"openai_outside"}} else if state.cfg.is_google() { "google" } else { "test" })
+        .bind(self.endpoint.as_ref().map_or_else(||state.cfg.provider_host(),|e|e.url.clone()))
         .bind(&self.model)
         .bind(self.prompt.map(|p| p.id))
         .bind(self.prompt.map(|p| p.version))
@@ -148,7 +157,20 @@ impl Ready {
             let what = format!("Calling {} for {}.", self.entry.model, self.entry.purpose);
             state.system_event("info", "broker", "model_call", ids.clone(), what);
             let started = Instant::now();
-            let called = google::call(&state, &key, self.body.into(), place.as_ref()).await;
+            let called = match (&self.entry.endpoint, self.client) {
+                (Some(e), Some(client)) => {
+                    let mut called = super::openai::call(client, e, &key, &self.entry.purpose, self.body, place.as_ref()).await;
+                    if let Err(f) = &mut called.result
+                        && f.transient
+                        && (f.too_many || f.retry_after.is_some())
+                    {
+                        state.endpoint_places(&e.url).pause(*f.retry_after.get_or_insert(30));
+                    }
+                    called
+                }
+                (None, None) => google::call(&state, &key, self.body.into(), place.as_ref()).await,
+                _ => return Err(crate::error::AppError::invalid("Destination mismatch.")),
+            };
             drop(place);
             let latency = started.elapsed().as_millis() as i64;
             if let Err(f) = &called.result {
@@ -173,7 +195,7 @@ async fn close(tx: &mut Tx, state: &AppState, entry: &Entry, estimate_usd: f64, 
         Err(f) => ("error", None, Some(f.code.as_str()), f.tokens),
     };
     // An attempt that broke off may be on Google's invoice all the same, without anyone telling us its size.
-    let cost = google::cost_usd(&entry.model, tokens.0, tokens.1) + estimate_usd * called.uncounted as f64;
+    let cost = entry.cost(tokens.0, tokens.1) + estimate_usd * called.uncounted as f64;
     let estimated = called.uncounted > 0;
     sqlx::query(
         "INSERT INTO model_call_outcomes (call_id, department_id, status, output_sha256, input_tokens, output_tokens, cost_usd, cost_estimated, latency_ms, attempts, error_code)

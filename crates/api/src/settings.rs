@@ -20,6 +20,8 @@ pub struct DepartmentSettings {
     #[serde(default = "english")]
     pub picture_language: String,
     pub max_ai_classification: Classification,
+    #[serde(default = "internal")]
+    pub max_local_ai_classification: Classification,
     pub second_opinion: bool,
     pub retention_days: Option<i32>,
     pub allow_self_certify: bool,
@@ -28,6 +30,9 @@ pub struct DepartmentSettings {
     /// The level that is already chosen when someone adds a file. Null: the person has to choose.
     #[serde(default)]
     pub default_classification: Option<Classification>,
+}
+fn internal() -> Classification {
+    Classification::Internal
 }
 fn on() -> bool {
     true
@@ -43,6 +48,7 @@ impl Default for DepartmentSettings {
             describe_pictures: true,
             picture_language: english(),
             max_ai_classification: Classification::Internal,
+            max_local_ai_classification: Classification::Internal,
             second_opinion: false,
             retention_days: None,
             allow_self_certify: false,

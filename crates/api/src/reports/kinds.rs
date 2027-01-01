@@ -167,10 +167,7 @@ async fn usage(conn: &mut PgConnection, area: &Area, s: &mut Sheet) -> Result<()
     );
     s.means(
         ("Cost", "Kos"),
-        (
-            "Estimated from Google's price list. The invoice from Google may differ.",
-            "Dianggarkan daripada senarai harga Google. Invois Google mungkin berbeza.",
-        ),
+        ("Estimated using provider prices. Invoices may differ.", "Dianggarkan mengikut harga penyedia. Invois mungkin berbeza."),
     );
     s.means(
         ("Refused", "Ditolak"),
@@ -321,12 +318,17 @@ async fn register(conn: &mut PgConnection, state: &AppState, area: &Area, s: &mu
     .bind(area.to)
     .fetch_all(&mut *conn)
     .await?;
-    s.fact("Service set now", "Perkhidmatan yang ditetapkan kini", "text", state.cfg.provider_host());
+    let mut services = vec![state.cfg.provider_host()];
+    services.extend(crate::broker::openai::list(conn).await?.into_iter().filter(|e| !e.purposes.is_empty()).map(|e| e.url));
+    s.fact("Service set now", "Perkhidmatan yang ditetapkan kini", "text", services.join(", "));
     s.fact(
         "Sent for storage or training",
         "Dihantar untuk simpanan atau latihan",
         "text",
-        s.w.t("Every request asks the service not to store it", "Setiap permintaan meminta perkhidmatan supaya tidak menyimpannya"),
+        s.w.t(
+            "Google requests disable storage. Check other providers separately.",
+            "Permintaan Google mematikan penyimpanan. Semak penyedia lain secara berasingan.",
+        ),
     );
     s.table(
         ("Models used", "Model digunakan"),
@@ -386,7 +388,8 @@ async fn register(conn: &mut PgConnection, state: &AppState, area: &Area, s: &mu
         &[
             ("department", "Department", "Jabatan", "text"),
             ("ai", "AI on", "AI aktif", "bool"),
-            ("max", "Most sensitive class sent", "Kelas paling sensitif dihantar", "text"),
+            ("max", "Outside AI ceiling", "Had AI luar", "text"),
+            ("max_local", "Own network ceiling", "Had rangkaian sendiri", "text"),
             ("second", "Second check", "Semakan kedua", "bool"),
             ("cap", "Daily limit", "Had harian", "usd"),
             ("self", "May certify own edits", "Boleh sahkan suntingan sendiri", "bool"),
@@ -398,6 +401,7 @@ async fn register(conn: &mut PgConnection, state: &AppState, area: &Area, s: &mu
                     n,
                     r["ai_enabled"],
                     s.w.pick(&Classification::labels(r["max_ai_classification"].as_str().unwrap_or(""))),
+                    s.w.pick(&Classification::labels(r["max_local_ai_classification"].as_str().unwrap_or("internal"))),
                     r["second_opinion"],
                     r["daily_cost_cap_usd"],
                     r["allow_self_certify"]

@@ -13,7 +13,7 @@ it('the contract lists every check box and every dialog, with what clears it', (
   for (const r of rows) expect(r[3]?.length, r.join(' | ')).toBeGreaterThan(5);
 });
 it('a tick with which somebody vouches for something is an Agree, and an Agree has a name of its own', () => {
-  const names = all.filter((a) => a.kind === 'Agree').map((a) => a.words); expect(names.sort()).toEqual(['certify', 'lock', 'old-translation', 'readback', 'sign', 'speaker']); expect(new Set(names).size).toBe(names.length);
+  const names = all.filter((a) => a.kind === 'Agree').map((a) => a.words); expect(names.sort()).toEqual(['certify', 'local-ai', 'lock', 'old-translation', 'readback', 'sign', 'speaker']); expect(new Set(names).size).toBe(names.length);
 });
 it('every dialog is opened and left by the browser test, or has nothing in it that could be lost', () => {
   const dialogs = all.filter((a) => a.kind === 'Dialog' || a.kind === 'Confirm' || a.kind === 'StepUp').map((a) => a.file + ' | ' + (a.words || '-'));

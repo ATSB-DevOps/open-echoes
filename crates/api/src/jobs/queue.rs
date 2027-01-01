@@ -27,6 +27,8 @@ pub struct Lane {
     /// The nil UUID stands for the platform.
     pub department: Uuid,
     pub lane: Uuid,
+    pub destination: String,
+    local: bool,
     /// The kind of the job that has been ready longest.
     pub kind: String,
     /// Seconds for which it could have been served and was not.
@@ -48,18 +50,18 @@ impl Lane {
 pub async fn lanes(conn: &mut PgConnection, state: &AppState, kinds: &[String]) -> Result<Vec<Lane>> {
     let mut lanes: Vec<Lane> = sqlx::query_as(
         "WITH RECURSIVE l AS (
-           (SELECT class, department_or_nil AS department, lane FROM jobs WHERE status = 'queued' ORDER BY 1, 2, 3 LIMIT 1)
+           (SELECT class, department_or_nil AS department, lane,coalesce(endpoint->>'url','') AS destination FROM jobs WHERE status = 'queued' ORDER BY 1, 2, 3, 4 LIMIT 1)
            UNION ALL
            SELECT n.* FROM l CROSS JOIN LATERAL (
-             SELECT class, department_or_nil, lane FROM jobs
-             WHERE status = 'queued' AND (class, department_or_nil, lane) > (l.class, l.department, l.lane) ORDER BY 1, 2, 3 LIMIT 1) n)
-         SELECT l.class, l.department, l.lane, h.kind,
+             SELECT class, department_or_nil, lane,coalesce(endpoint->>'url','') FROM jobs
+             WHERE status = 'queued' AND (class, department_or_nil, lane,coalesce(endpoint->>'url','')) > (l.class, l.department, l.lane,l.destination) ORDER BY 1, 2, 3, 4 LIMIT 1) n)
+         SELECT l.class, l.department, l.lane,l.destination, h.kind, h.local,
                 (l.class = $2 AND EXISTS (SELECT FROM batches WHERE id=l.lane)) AS batch_pictures, greatest(extract(epoch FROM now() - greatest(h.run_after, s.started_at))::float8, 0) AS waited,
                 extract(epoch FROM now() - d.started_at)::float8 AS department_served, extract(epoch FROM now() - s.started_at)::float8 AS served
          FROM l CROSS JOIN LATERAL (
-           SELECT k.kind, j.run_after FROM unnest($1::text[]) k (kind) CROSS JOIN LATERAL (
-             SELECT run_after FROM jobs WHERE status = 'queued' AND class = l.class AND department_or_nil = l.department
-               AND lane = l.lane AND kind = k.kind AND run_after <= now() ORDER BY run_after LIMIT 1) j ORDER BY j.run_after LIMIT 1) h
+           SELECT k.kind, j.run_after, j.local FROM unnest($1::text[]) k (kind) CROSS JOIN LATERAL (
+             SELECT run_after, coalesce((endpoint->>'local')::boolean, false) AS local FROM jobs WHERE status = 'queued' AND class = l.class AND department_or_nil = l.department
+               AND lane = l.lane AND coalesce(endpoint->>'url','')=l.destination AND kind = k.kind AND run_after <= now() ORDER BY run_after LIMIT 1) j ORDER BY j.run_after LIMIT 1) h
          LEFT JOIN LATERAL (SELECT started_at FROM jobs WHERE class = l.class AND department_or_nil = l.department
                AND lane = l.lane AND started_at IS NOT NULL ORDER BY started_at DESC LIMIT 1) s ON true
          LEFT JOIN LATERAL (SELECT started_at FROM jobs WHERE department_or_nil = l.department
@@ -70,11 +72,10 @@ pub async fn lanes(conn: &mut PgConnection, state: &AppState, kinds: &[String]) 
     .fetch_all(&mut *conn)
     .await?;
     if lanes.iter().any(Lane::is_batch) {
-        let paused = state.places.paused() > PROVIDER_PAUSE;
-        let mut departments: Vec<Uuid> = lanes.iter().filter(|l| l.is_batch()).map(|l| l.department).collect();
-        departments.dedup();
-        let capped = if paused { vec![] } else { at_their_limit(conn, &departments).await? };
-        lanes.retain(|l| !l.is_batch() || !(paused || capped.contains(&l.department)));
+        let paid: Vec<_> = lanes.iter().filter(|l| l.is_batch() && !l.local).map(|l| l.department).collect();
+        let capped = at_their_limit(conn, &paid).await?;
+        lanes
+            .retain(|l| !l.is_batch() || (provider_pause(state, &l.destination).is_none() && (l.local || !capped.contains(&l.department))));
     }
     // Longest ago first; never served is longer than any time.
     let ago = |served: Option<f64>| served.unwrap_or(f64::INFINITY);
@@ -101,6 +102,7 @@ pub async fn at_their_limit(conn: &mut PgConnection, departments: &[Uuid]) -> Re
 }
 
 /// Whether the provider refuses for so long that batches wait.
-pub fn provider_pause(state: &AppState) -> Option<Duration> {
-    Some(state.places.paused()).filter(|p| *p > PROVIDER_PAUSE)
+pub fn provider_pause(state: &AppState, url: &str) -> Option<Duration> {
+    let pause = if url.is_empty() { state.places.paused() } else { state.endpoint_places(url).paused() };
+    (pause > PROVIDER_PAUSE).then_some(pause)
 }

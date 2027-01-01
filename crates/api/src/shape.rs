@@ -36,7 +36,7 @@ const SHAPES: &[(&str, &str)] = &[
     ),
     (
         "Me",
-        r#"{user: {id: uuid, email: string, display_name: string, mfa_method: "email" | "totp", locale: "en" | "ms"}, grants: [MyGrant], break_glass: [BreakGlass], organisation: string, session_id: uuid?, sso: bool, totp_required: bool, suspended: [{department_id: uuid, department: string, reason: ResetReason, since: time}], admin_proposals: [AdminProposal]}"#,
+        r#"{user: {id: uuid, email: string, display_name: string, mfa_method: "email" | "totp", locale: "en" | "ms"}, text_ai?: [{name:string,local:bool,confirmed:bool,purposes:[string]}], grants: [MyGrant], break_glass: [BreakGlass], organisation: string, session_id: uuid?, sso: bool, totp_required: bool, suspended: [{department_id: uuid, department: string, reason: ResetReason, since: time}], admin_proposals: [AdminProposal]}"#,
     ),
     (
         "HandedOver",
@@ -58,7 +58,7 @@ const SHAPES: &[(&str, &str)] = &[
     ),
     (
         "DepartmentSettings",
-        r#"{ai_enabled: bool, mask_before_ai: bool, describe_pictures: bool, picture_language: "en" | "ms", max_ai_classification: Classification, second_opinion: bool, retention_days: int?, allow_self_certify: bool, daily_cost_cap_usd: number?, url_import_hosts: [string], default_classification: Classification?}"#,
+        r#"{ai_enabled: bool, mask_before_ai: bool, describe_pictures: bool, picture_language: "en" | "ms", max_ai_classification: Classification, max_local_ai_classification: Classification, second_opinion: bool, retention_days: int?, allow_self_certify: bool, daily_cost_cap_usd: number?, url_import_hosts: [string], default_classification: Classification?}"#,
     ),
     (
         "Department",
@@ -75,7 +75,7 @@ const SHAPES: &[(&str, &str)] = &[
     ("OidcRule", r#"{id: uuid, group: string, scope: Scope, scope_id: uuid?, role: Role, state: "active" | "pending"}"#),
     (
         "AiSettings",
-        r#"{configured: bool, source: string?, last4: string?, tier: "paid" | "free", tier_source: string, enabled: bool, webhooks_enabled: bool, webhook_hosts: [string]}"#,
+        r#"{endpoints?: [{name:string,url:string,model:string,local:bool,confirmed:bool,usd_per_million:number?,purposes:[string],has_key:bool,revision:uuid}], configured: bool, source: string?, last4: string?, tier: "paid" | "free", tier_source: string, enabled: bool, webhooks_enabled: bool, webhook_hosts: [string]}"#,
     ),
     (
         "MailSettings",
@@ -243,7 +243,7 @@ const SHAPES: &[(&str, &str)] = &[
     ),
     (
         "SystemHealth",
-        r#"{pii: {queue: int, seconds: number}?, api: {ok: bool, message: string?, version: string, uptime_s: int}, database: {ok: bool, message: string?}, storage: {ok: bool, message: string?, free_bytes: int, total_bytes: int}, workers: [{id: string, ok: bool, last_seen_at: time, current_job: string?, sandbox: {complete: bool, message: string?}?}], google: {ok: bool, message: string?, last_call_at: time?}, backup: {ok: bool, message: string?, last_at: time?}, chain: {ok: bool, message: string?, last_verified_at: time?}, heads: {ok: bool, message: string?, folder: bool, mail: bool, last_saved_at: time?, last_compared_at: time?}, search: {missing: int, failures: int, damaged: int}, queue: {depth: int, oldest_wait_s: number?}, untrusted_proxy: {address: string}?}"#,
+        r#"{pii: {queue: int, seconds: number}?, api: {ok: bool, message: string?, version: string, uptime_s: int}, database: {ok: bool, message: string?}, storage: {ok: bool, message: string?, free_bytes: int, total_bytes: int}, workers: [{id: string, ok: bool, last_seen_at: time, current_job: string?, sandbox: {complete: bool, message: string?}?}], endpoints: [{name:string,ok:bool,last_call_at:time?}], google: {ok: bool, message: string?, last_call_at: time?}, backup: {ok: bool, message: string?, last_at: time?}, chain: {ok: bool, message: string?, last_verified_at: time?}, heads: {ok: bool, message: string?, folder: bool, mail: bool, last_saved_at: time?, last_compared_at: time?}, search: {missing: int, failures: int, damaged: int}, queue: {depth: int, oldest_wait_s: number?}, untrusted_proxy: {address: string}?}"#,
     ),
     ("SigningKey", r#"{fingerprint: string, public_key: string, since: time}"#),
     ("ReportType", r#"{kind: string, scopes: [Scope], formats: [string]}"#),

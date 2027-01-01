@@ -37,7 +37,8 @@ export default function Governance() {
             <Table caption={t('Policy by department', 'Dasar mengikut jabatan')} rows={g.departments} rowKey={(d) => d.id} columns={[
               { head: t('Department', 'Jabatan'), main: true, cell: (d) => d.name },
               { head: t('Admins', 'Pentadbir'), cell: (d) => (d.admins.length ? d.admins.map((a, i) => <span key={a.id}>{i ? ', ' : ''}{a.name}{a.platform_admin && <span className="muted"> ({t('also platform admin', 'juga pentadbir sistem')})</span>}</span>) : <span className="tag warn">{t('None', 'Tiada')}</span>) },
-              { head: t('AI may process', 'AI boleh memproses'), cell: (d) => (d.settings.ai_enabled ? t('Up to ', 'Sehingga ') + classificationName(d.settings.max_ai_classification).toLocaleLowerCase() : t('Nothing, AI is off', 'Tiada, AI dimatikan')) },
+              { head: t('Outside AI', 'AI luar'), cell: (d) => (d.settings.ai_enabled ? t('Up to ', 'Sehingga ') + classificationName(d.settings.max_ai_classification).toLocaleLowerCase() : t('Nothing, AI is off', 'Tiada, AI dimatikan')) },
+              { head: t('Own network', 'Rangkaian sendiri'), cell: (d) => (d.settings.ai_enabled ? t('Up to ', 'Sehingga ') + classificationName(d.settings.max_local_ai_classification ?? 'internal').toLocaleLowerCase() : t('Nothing, AI is off', 'Tiada, AI dimatikan')) },
               { head: t('Own edits may be self-certified', 'Boleh sahkan suntingan sendiri'), cell: (d) => (d.settings.allow_self_certify ? t('Yes', 'Ya') : t('No', 'Tidak')) },
               { head: t('Keeps items for', 'Menyimpan item selama'), cell: (d) => (d.settings.retention_days ? keepFor(d.settings.retention_days) : t('No limit', 'Tiada had')) },
               { head: t('AI calls (refused)', 'Panggilan AI (ditolak)'), num: true, cell: (d) => num(d.calls) + ' (' + num(d.refused) + ')' },

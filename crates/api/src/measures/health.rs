@@ -178,10 +178,15 @@ async fn health(ctx: Ctx) -> Result<Json<Value>> {
     .fetch_all(&mut *tx)
     .await?;
     let call: Option<(OffsetDateTime, String, Option<String>)> = sqlx::query_as(
-        "SELECT created_at, status, error_code FROM model_call_log WHERE status IN ('ok', 'error') ORDER BY created_at DESC LIMIT 1",
+        "SELECT created_at, status, error_code FROM model_call_log WHERE provider IN ('google','test') AND status IN ('ok', 'error') ORDER BY created_at DESC LIMIT 1",
     )
     .fetch_optional(&mut *tx)
     .await?;
+    let mut endpoints = vec![];
+    for e in crate::broker::openai::list(&mut tx).await? {
+        let last:Option<(OffsetDateTime,String)>=sqlx::query_as("SELECT created_at,status FROM model_call_log WHERE host=$1 AND model=$2 AND status IN ('ok','error') ORDER BY created_at DESC LIMIT 1").bind(&e.url).bind(e.model).fetch_optional(&mut *tx).await?;
+        endpoints.push(json!({"name":e.name,"ok":last.as_ref().is_none_or(|v|v.1=="ok"),"last_call_at":last.map(|v|text(v.0))}));
+    }
     let chains = chains(&mut tx).await?;
     let (depth, oldest) = queue(&mut tx, state).await?;
     let missing = crate::content::search::missing(&mut tx).await?;
@@ -240,7 +245,7 @@ async fn health(ctx: Ctx) -> Result<Json<Value>> {
         "database": part(true, None), "storage": storage,
         "search": {"missing":missing,"failures":crate::content::search::FAILURES.load(std::sync::atomic::Ordering::Relaxed),"damaged":crate::content::search::DAMAGED.load(std::sync::atomic::Ordering::Relaxed)},
         "workers": workers.into_iter().map(|(id, seen, kind, ok, landlock)| json!({"id": id, "ok": ok, "last_seen_at": text(seen), "current_job": kind, "sandbox": sandbox(landlock)})).collect::<Vec<_>>(),
-        "google": google, "backup": backup, "chain": chain, "heads": kept.value(), "queue": {"depth": depth, "oldest_wait_s": oldest},
+        "google": google,"endpoints":endpoints, "backup": backup, "chain": chain, "heads": kept.value(), "queue": {"depth": depth, "oldest_wait_s": oldest},
         "untrusted_proxy": untrusted_proxy(state).map(|address| json!({"address": address})),
     })))
 }

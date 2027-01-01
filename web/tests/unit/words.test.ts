@@ -24,6 +24,18 @@ describe('who may do what', () => {
 });
 describe('what happens to content sent for processing', () => {
   const ai = { enabled: true, configured: true, tier: 'paid', is_google: true } as Status['ai'], dept = { ai_enabled: true, max_ai_classification: 'confidential' as const };
+  it('applies the ceiling of the selected server without needing a Google key', () => {
+    const server = { name: 'one', local: true, confirmed: true, purposes: [] };
+    const noKey = { ...ai, configured: false, tier: 'free' as const };
+    const both = { ...dept, max_local_ai_classification: 'restricted' as const };
+    expect(aiVerdict(noKey, both, 'restricted', server)).toEqual(server);
+    expect(aiVerdict(noKey, both, 'restricted', { ...server, confirmed: false })).toBe('too_sensitive');
+    expect(aiVerdict(noKey, both, 'restricted', { ...server, local: false })).toBe('too_sensitive');
+    expect(aiVerdict(noKey, both, 'internal', { ...server, local: false })).toMatchObject({ local: false });
+    expect(aiVerdict(noKey, { ...both, ai_enabled: false }, 'public', server)).toBe('department_off');
+    expect(aiVerdict({ ...noKey, enabled: false }, both, 'public', { ...server, local: false })).toBe('off');
+    expect(aiVerdict(noKey, both, 'public')).toBe('no_key');
+  });
   it('goes to Google when all rules allow it', () => expect(aiVerdict(ai, dept, 'confidential')).toBe('sent'));
   it('stops at the first rule that says no', () => {
     expect(aiVerdict({ ...ai, enabled: false }, dept, 'public')).toBe('off'); expect(aiVerdict({ ...ai, configured: false }, dept, 'public')).toBe('no_key');

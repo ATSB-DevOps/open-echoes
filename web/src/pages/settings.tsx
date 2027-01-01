@@ -5,12 +5,12 @@ import { dateTime, roleName, scopeName } from '../lib/format';
 import { useT } from '../lib/i18n';
 import { invalidate, useAction, useGet } from '../lib/query';
 import { useSession } from '../lib/session';
-import type { AiSettings, AiTest, Egress, MailSettings, OidcRule, Page, Role, Scope, SignInSettings } from '../lib/types';
+import type { AiSettings, AiTest, Endpoint, TextPurpose, Egress, MailSettings, OidcRule, Page, Role, Scope, SignInSettings } from '../lib/types';
 import { Protection } from '../ui/masks';
 import { useDepartments } from '../ui/ai';
 import { StepUp } from '../ui/code';
 import { Icon } from '../ui/icons';
-import { AreaField, Button, Check, Choice, Dialog, ErrorNote, Facts, Form, LinkButton, Load, Notice, PageHead, Section, SelectField, Table, TextField, toast } from '../ui/kit';
+import { Agree, useAgreed, AreaField, Button, Check, Choice, Dialog, ErrorNote, Facts, Form, LinkButton, Load, Notice, PageHead, Section, SelectField, Table, TextField, toast } from '../ui/kit';
 
 export default function Settings() {
   const t = useT();
@@ -48,7 +48,7 @@ function useSource() {
 }
 function Ai({ canEdit }: { canEdit: boolean }) {
   const q = useGet<AiSettings>('/settings/ai');
-  return <Load q={q}>{(a) => <AiForm key={a.last4 + a.tier + String(a.enabled)} a={a} canEdit={canEdit} />}</Load>;
+  return <Load q={q}>{(a) => <><AiForm key={a.last4 + a.tier + String(a.enabled)} a={a} canEdit={canEdit} />{canEdit && <TextEndpoints key={JSON.stringify(a.endpoints)} initial={a.endpoints ?? []} />}</>}</Load>;
 }
 function AiForm({ a, canEdit }: { a: AiSettings; canEdit: boolean }) {
   const t = useT();
@@ -61,7 +61,7 @@ function AiForm({ a, canEdit }: { a: AiSettings; canEdit: boolean }) {
   const save = useAction(async () => { if (key.trim()) setAsk(true); else await send({}); });
   const test = useAction(async () => setResult(await post<AiTest>('/settings/ai/test')));
   return (
-    <Section title={t('AI from Google', 'AI daripada Google')} lead={t('Transcription and translation need a key from Google AI Studio.', 'Transkripsi dan terjemahan memerlukan kunci daripada Google AI Studio.')}>
+    <Section title={t('AI from Google', 'AI daripada Google')} lead={t('Speech, second readings, scans and pictures require a Google key. Text uses Google unless assigned below.', 'Pertuturan, bacaan kedua, imbasan dan gambar memerlukan kunci Google. Teks menggunakan Google kecuali ditetapkan di bawah.')}>
       <Form busy={save.busy} held={!!key.trim()} className="panel form" onSubmit={(e) => { e.preventDefault(); void save.run(); }}>
         <fieldset disabled={!canEdit} className="plain-set form">
           <Check label={t('Use AI in this system', 'Guna AI dalam sistem ini')} hint={t('This is the main switch. When off, no content is sent to an AI model.', 'Ini suis utama. Apabila dimatikan, tiada kandungan dihantar kepada model AI.')} checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
@@ -72,7 +72,7 @@ function AiForm({ a, canEdit }: { a: AiSettings; canEdit: boolean }) {
         <ErrorNote error={save.error ?? test.error} />
         {result && <Notice tone={result.ok ? 'good' : 'danger'} live title={result.ok ? t('It works', 'Ia berfungsi') : t('It does not work', 'Ia tidak berfungsi')}>{result.message}{result.ok ? ' (' + (result.latency_ms / 1000).toFixed(1) + ' s)' : ''}</Notice>}
         {canEdit && <div className="form-actions"><Button type="submit" kind="primary" busy={save.busy}>{t('Save AI settings', 'Simpan tetapan AI')}</Button><Button busy={test.busy} disabled={!a.configured} onClick={() => void test.run()}>{t('Test the key', 'Uji kunci')}</Button></div>}
-        {!status.ai.is_google && status.ai.configured && <Notice tone="warn">{t('AI requests go to ', 'Permintaan AI pergi ke ')}<strong>{status.ai.provider_host}</strong>{t(', not to Google. This is meant for testing only.', ', bukan Google. Ini hanya untuk ujian.')}</Notice>}
+        {!status.ai.is_google && status.ai.configured && <Notice tone="warn">{t('Google requests go to ', 'Permintaan Google pergi ke ')}<strong>{status.ai.provider_host}</strong>{t(', not to Google. This is meant for testing only.', ', bukan Google. Ini hanya untuk ujian.')}</Notice>}
       </Form>
       {ask && <StepUp title={t('Save the new key', 'Simpan kunci baharu')} action={t('Save the key', 'Simpan kunci')} held onClose={() => setAsk(false)} onProof={(step_up) => send({ gemini_api_key: key.trim(), step_up })} />}
     </Section>
@@ -196,4 +196,53 @@ function Rules({ canEdit }: { canEdit: boolean }) {
       <ErrorNote error={add.error ?? drop.error} />
     </Section>
   );
+}
+
+function TextEndpoints({ initial }: { initial: Endpoint[] }) {
+  const t = useT();
+  const { refresh } = useSession();
+  const [rows, setRows] = useState(initial);
+  const [ask, setAsk] = useState(false);
+  const [result, setResult] = useState<AiTest | null>(null);
+  const test = useAction(async (name: string) => setResult(await post<AiTest>('/settings/ai/test?endpoint=' + encodeURIComponent(name))));
+  const jobs: [TextPurpose, string][] = [['translate', t('Translation', 'Terjemahan')], ['summary', t('Summary', 'Ringkasan')], ['extract', t('Extraction', 'Pengekstrakan')], ['statement_draft', t('Statement draft', 'Draf pernyataan')]];
+  const change = (i: number, patch: Partial<Endpoint>) => setRows(rows.map((e, n) => n === i ? { ...e, ...patch } : e));
+  return <Section title={t('Text AI', 'AI teks')} lead={t('OpenAI-compatible servers. Save before testing. Changes can stop queued jobs.', 'Pelayan serasi OpenAI. Simpan sebelum menguji. Perubahan boleh menghentikan kerja dalam giliran.')}>
+    <div className="panel form">
+      {rows.map((e, i) => <fieldset key={i} className="form">
+        <legend>{t('Server ', 'Pelayan ') + (i + 1)}</legend>
+        <TextField label={t('Name', 'Nama')} value={e.name} onChange={(v) => change(i, { name: v.target.value, confirmed: false, has_key: false, api_key: '' })} />
+        <TextField label={t('Base URL without /v1', 'URL asas tanpa /v1')} value={e.url} onChange={(v) => change(i, { url: v.target.value, confirmed: false, has_key: false, api_key: '' })} />
+        <TextField label={t('Model', 'Model')} value={e.model} onChange={(v) => change(i, { model: v.target.value, confirmed: false })} />
+        <TextField label={t('Optional API key', 'Kunci API pilihan')} type="password" autoComplete="new-password" value={e.api_key ?? ''} hint={t('Changing the URL or name removes the saved key.', 'Menukar URL atau nama membuang kunci tersimpan.')} onChange={(v) => change(i, { api_key: v.target.value })} />
+        {e.has_key && <Button onClick={() => change(i, { api_key: '', has_key: false })}>{t('Remove saved key', 'Buang kunci tersimpan')}</Button>}
+        <Check label={t('Our own network', 'Rangkaian sendiri')} checked={e.local} onChange={(v) => change(i, { local: v.target.checked, confirmed: false })} />
+        {e.local ? <LocalConfirmation endpoint={e} onChange={(confirmed) => change(i, { confirmed })} /> : <>
+          <Notice tone="warn">{t('Material will leave the organisation. Check your policy and the provider’s retention rules.', 'Bahan akan dihantar ke luar organisasi. Semak dasar anda dan peraturan penyimpanan penyedia.')}</Notice>
+          <TextField label={t('USD per million tokens, input and output', 'USD setiap sejuta token, input dan output')} type="number" step="any" value={e.usd_per_million ?? ''} onChange={(v) => change(i, { usd_per_million: v.target.valueAsNumber })} />
+        </>}
+        <div className="form-actions">
+          <Button onClick={() => setRows(rows.filter((_, n) => n !== i))}>{t('Remove', 'Buang')}</Button>
+          <Button disabled={JSON.stringify(rows) !== JSON.stringify(initial)} busy={test.busy} onClick={() => void test.run(e.name)}>{t('Test', 'Uji')}</Button>
+        </div>
+      </fieldset>)}
+      <Button onClick={() => setRows([...rows, { name: '', model: '', url: '', local: true, confirmed: false, purposes: [], usd_per_million: null }])}>{t('Add endpoint', 'Tambah pelayan')}</Button>
+      {jobs.map(([job, label]) => <SelectField key={job} label={label} value={rows.findIndex((e) => e.purposes.includes(job))} onChange={(v) => setRows(rows.map((e, i) => ({ ...e, purposes: [...e.purposes.filter((p) => p !== job), ...(i === Number(v.target.value) ? [job] : [])] })))}>
+        <option value={-1}>Google</option>{rows.map((e, i) => <option key={i} value={i}>{e.name || i + 1}</option>)}
+      </SelectField>)}
+      <ErrorNote error={test.error} />
+      {result && <Notice live tone={result.ok ? 'good' : 'danger'}>{result.message}</Notice>}
+      <Button kind="primary" onClick={() => setAsk(true)}>{t('Save text AI settings', 'Simpan tetapan AI teks')}</Button>
+    </div>
+    {ask && <StepUp held title={t('Save text AI settings', 'Simpan tetapan AI teks')} action={t('Save', 'Simpan')} onClose={() => setAsk(false)} onProof={async (step_up) => {
+      await patch('/settings/ai', { endpoints: rows, step_up });
+      setAsk(false); setRows(initial); invalidate('/settings'); await refresh();
+    }} />}
+  </Section>;
+}
+
+function LocalConfirmation({ endpoint, onChange }: { endpoint: Endpoint; onChange: (confirmed: boolean) => void }) {
+  const t = useT();
+  const sure = useAgreed(JSON.stringify([endpoint.name, endpoint.url, endpoint.model]));
+  return <Agree name="local-ai" label={t('I confirm this server runs its models itself', 'Saya mengesahkan pelayan ini menjalankan modelnya sendiri')} hint={t('Required for restricted material. Block outbound internet access.', 'Wajib untuk bahan terhad. Sekat akses internet keluar.')} agreed={{ ...sure, yes: endpoint.confirmed, set: (on) => { sure.set(on); onChange(on); } }} />;
 }

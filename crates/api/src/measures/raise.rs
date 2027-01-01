@@ -74,6 +74,7 @@ pub fn settings_changed<'a>(department: Uuid, names: impl Iterator<Item = &'a st
         "name" => "name of the department",
         "ai_enabled" => "use of AI",
         "max_ai_classification" => "most sensitive material that AI may process",
+        "max_local_ai_classification" => "most sensitive material AI on our own network may process",
         "describe_pictures" => "automatic picture descriptions",
         "picture_language" => "picture description language",
         "second_opinion" => "check by a second model",
@@ -122,7 +123,7 @@ pub fn cost(department: Uuid, spent: f64, cap: f64) -> Option<Condition> {
     }
     let full = spent >= cap;
     let message = if full {
-        format!("The daily AI limit of USD {cap:.2} is used up. AI stops until tomorrow.")
+        format!("The daily AI limit of USD {cap:.2} is used up. Paid AI waits until tomorrow. Local AI can continue.")
     } else {
         format!("USD {spent:.2} of the daily AI limit of USD {cap:.2} is used.")
     };

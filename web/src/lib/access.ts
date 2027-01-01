@@ -18,13 +18,18 @@ export const doubtful = (x: Pick<Signature, 'signer_role' | 'handed_over'>) => x
 export const signersOf = (s: Pick<Statement, 'readback'>): SignerRole[] => ['witness', ...(s.readback?.method === 'interpreter' ? ['interpreter' as const] : []), 'officer'];
 export const isAbove = (a: Classification, b: Classification) => CLASSIFICATIONS.indexOf(a) > CLASSIFICATIONS.indexOf(b);
 
-export type AiVerdict = 'sent' | 'stub' | 'no_key' | 'off' | 'department_off' | 'too_sensitive' | 'free_tier';
+export type AiVerdict = import('./types').TextDestination | 'sent' | 'stub' | 'no_key' | 'off' | 'department_off' | 'too_sensitive' | 'free_tier';
 /** Repeats the API's policy gate so a person knows before uploading what will happen. The API still decides. */
-export function aiVerdict(ai: Status['ai'], dept: Pick<DepartmentSettings, 'ai_enabled' | 'max_ai_classification'> | null, c: Classification): AiVerdict {
+export function aiVerdict(ai: Status['ai'], dept: Pick<DepartmentSettings, 'ai_enabled' | 'max_ai_classification' | 'max_local_ai_classification'> | null, c: Classification, endpoint?: import('./types').TextDestination): AiVerdict {
   if (!ai.enabled) return 'off';
-  if (!ai.configured) return 'no_key';
+  if (!endpoint && !ai.configured) return 'no_key';
   if (dept && !dept.ai_enabled) return 'department_off';
+  if (endpoint?.local) {
+    if ((c === 'restricted' && !endpoint.confirmed) || isAbove(c, dept?.max_local_ai_classification ?? 'internal')) return 'too_sensitive';
+    return endpoint;
+  }
   if (dept && isAbove(c, dept.max_ai_classification)) return 'too_sensitive';
+  if (endpoint) return endpoint;
   if (ai.tier === 'free' && c !== 'public') return 'free_tier';
   return ai.is_google ? 'sent' : 'stub';
 }

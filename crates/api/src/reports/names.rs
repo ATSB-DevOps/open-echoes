@@ -38,6 +38,7 @@ const PURPOSE: Names = &[
     ("statement_draft", "Statement draft", "Draf pernyataan"),
     ("ocr", "Reading scans", "Membaca imbasan"),
     ("describe_picture", "Picture description", "Penerangan gambar"),
+    ("models", "Model list", "Senarai model"),
     ("key_test", "Connection test", "Ujian sambungan"),
 ];
 const ROLE: Names = &[("viewer", "Viewer", "Pembaca"), ("operator", "Operator", "Pengendali"), ("admin", "Admin", "Pentadbir")];
@@ -48,6 +49,10 @@ const SCOPE: Names = &[
 ];
 const GIVEN_BY: Names = &[("manual", "An administrator", "Pentadbir"), ("oidc", "Single sign-on group", "Kumpulan log masuk tunggal")];
 const REFUSAL: Names = &[
+    ("destination_changed", "AI destination changed", "Destinasi AI berubah"),
+    ("masking", "Text protection failed", "Perlindungan teks gagal"),
+    ("model_busy", "AI server busy", "Pelayan AI sibuk"),
+    ("address_not_allowed", "Server address blocked", "Alamat pelayan disekat"),
     ("ai_disabled", "AI is switched off for the installation", "AI dimatikan bagi seluruh sistem"),
     ("no_key", "No Google API key is set", "Kunci API Google belum ditetapkan"),
     ("department_ai_disabled", "AI is switched off for the department", "AI dimatikan bagi jabatan"),

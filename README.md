@@ -52,8 +52,8 @@ All names and cases shown are invented.
 ## Before you start
 
 - **Echoes is a prototype.** It has had no independent security audit, and its accuracy on real case recordings has not been measured.
-- **It is not offline.** Transcription, translation and document reading use Google's Gemini API, so what you process with AI is sent to Google.
-- **Use a paid Google key for anything real.** Google may use what free keys send to improve its products.
+- **AI destinations.** Google Gemini is the default. Speech, second readings, scans and picture descriptions require Google. Translation, summaries, extraction and statement drafts can use OpenAI-compatible servers on your own network or outside. See the [administrator guide](docs/ADMIN_GUIDE.md).
+- **Use a paid key for Google processing of real material.** Google may use what free keys send to improve its products.
 - It helps people prepare records. Whether a court accepts one is the court's decision.
 
 ## Install
@@ -64,7 +64,7 @@ All names and cases shown are invented.
 |---|---|
 | Server | Linux, 8 GB of memory or more (16 GB is comfortable), about 20 GB of free disk to build and start |
 | Software | Docker Engine with Compose v2, `git`, `openssl`, `curl` |
-| Accounts | A [Google Gemini API key](https://aistudio.google.com/apikey). E-mail (Postmark or SMTP) is optional |
+| Accounts | A [Google Gemini API key](https://aistudio.google.com/apikey) for Google jobs. Local text AI needs no Google key. E-mail (Postmark or SMTP) is optional |
 
 ### 2. Get the code and create the secrets
 
@@ -97,7 +97,7 @@ private address and run the command again.
 
 1. Open `https://localhost:8443` (or your name). The browser warns about the certificate that Echoes made for itself.
 2. Enter the setup code and create the administrator.
-3. Under **Settings**, add the Google key, say whether it is **Paid** or **Free**, and choose **Test the key**.
+3. Under **Settings**, configure **Text AI** for optional endpoints. For Google jobs, add the Google key, say whether it is **Paid** or **Free**, and choose **Test the key**.
 4. Create a case, then **Add a recording or file**.
 
 ### If something does not work

@@ -275,6 +275,7 @@ column public.jobs.class smallint not null
 column public.jobs.created_at timestamp with time zone not null
 column public.jobs.department_id uuid
 column public.jobs.department_or_nil uuid not null
+column public.jobs.endpoint jsonb
 column public.jobs.error_code text
 column public.jobs.error_message text
 column public.jobs.finished_at timestamp with time zone

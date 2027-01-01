@@ -124,9 +124,11 @@ async fn current(state: &AppState, headers: &HeaderMap) -> Result<JobRow> {
     let mut tx = worker_tx(state).await?;
     jobs::by_token(&mut tx, token(headers)?, false).await
 }
-fn caller(job: &JobRow) -> Result<Caller> {
+fn caller(job: &JobRow, token: &str) -> Result<Caller> {
     match (job.department_id, job.item_id) {
-        (Some(department), Some(item)) => Ok(Caller { department, item, job: job.id, requested_by: job.requested_by }),
+        (Some(department), Some(item)) => {
+            Ok(Caller { token_hash: crate::crypto::token_hash(token), department, item, job: job.id, requested_by: job.requested_by })
+        }
         _ => Err(AppError::forbidden("This job may not use AI.")),
     }
 }
@@ -134,12 +136,20 @@ fn caller(job: &JobRow) -> Result<Caller> {
 /// Waits until the job may call Google. The body of the request is read only after this, so that waiting calls take no memory.
 async fn place(state: &AppState, headers: &HeaderMap) -> Result<(Caller, Place, JobRow)> {
     let job = current(state, headers).await?;
-    let caller = caller(&job)?;
-    let place = match state.places.take().await {
+    let caller = caller(&job, token(headers)?)?;
+    let place = match if let Some(url) = job.endpoint.as_ref().and_then(|e| e["url"].as_str()) {
+        state.endpoint_places(url).take().await
+    } else {
+        state.places.take().await
+    } {
         Ok(place) => place,
         Err(seconds) => {
             jobs::wait_for_provider(state, job.id, seconds).await?;
-            return Err(places::busy(seconds));
+            let mut err = places::busy(seconds);
+            if job.endpoint.is_some() {
+                err.message = "The AI server is busy. Echoes will try again.".into()
+            }
+            return Err(err);
         }
     };
     // It may have been cancelled meanwhile.

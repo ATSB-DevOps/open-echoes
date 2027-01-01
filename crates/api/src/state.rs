@@ -46,6 +46,7 @@ pub struct Inner {
     pub hashing: Semaphore,
     /// Calls to Google at the same time, for all workers together.
     pub places: Places,
+    endpoints: Mutex<HashMap<String, Arc<Places>>>,
     pub oidc: crate::auth::oidc::Known,
     pub mail_wake: tokio::sync::Notify,
     pub join_wake: tokio::sync::Notify,
@@ -65,6 +66,9 @@ impl Deref for AppState {
 }
 
 impl AppState {
+    pub fn endpoint_places(&self, url: &str) -> Arc<Places> {
+        self.endpoints.lock().unwrap().entry(url.to_owned()).or_insert_with(|| Arc::new(Places::new(self.cfg.google_parallel))).clone()
+    }
     pub async fn new(cfg: Config) -> anyhow::Result<Self> {
         // Every TLS client in the process uses ring; a second call finds it installed.
         #[allow(deprecated)]
@@ -99,6 +103,7 @@ impl AppState {
             viewed: Mutex::new(HashMap::new()),
             hashing: Semaphore::new(4),
             places,
+            endpoints: Default::default(),
             oidc: Default::default(),
             mail_wake: tokio::sync::Notify::new(),
             join_wake: tokio::sync::Notify::new(),

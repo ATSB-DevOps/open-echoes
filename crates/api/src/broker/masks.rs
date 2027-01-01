@@ -558,7 +558,7 @@ async fn review_input(tx: &mut Tx, state: &AppState, row: &ItemRow, rendition: O
 }
 
 async fn reviewed(found: &Findings, tx: &mut Tx, state: &AppState, row: &ItemRow, rendition: Option<Uuid>, by: Uuid) -> Result<Value> {
-    let caller = Caller { department: row.department_id, item: row.id, job: Uuid::nil(), requested_by: None };
+    let caller = Caller { token_hash: vec![], department: row.department_id, item: row.id, job: Uuid::nil(), requested_by: None };
     let mut input = review_input(tx, state, row, rendition).await?;
     let original = input.clone();
     let call = protect(found, tx, state, &caller, &mut input).await?;

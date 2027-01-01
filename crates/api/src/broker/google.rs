@@ -47,7 +47,7 @@ pub struct Failure {
     pub uncounted: bool,
 }
 /// The code can come from the other side, so it is held to the form of a code.
-fn failure(code: &str, transient: bool) -> Failure {
+pub(super) fn failure(code: &str, transient: bool) -> Failure {
     let code: String = code.chars().filter(|c| c.is_ascii_alphanumeric() || "_-.".contains(*c)).take(60).collect();
     let code = if code.is_empty() { "unknown".into() } else { code };
     Failure { code, retry_after: None, too_many: false, transient, tokens: (0, 0), uncounted: false }
@@ -162,7 +162,7 @@ fn read_answer(body: &Value) -> Result<Answer, Failure> {
 }
 
 /// The seconds after which Google allows the next request: from the header, a number or a date, or from the error itself.
-fn asked_to_wait(header: Option<&str>, answer: &Value) -> Option<u64> {
+pub(super) fn asked_to_wait(header: Option<&str>, answer: &Value) -> Option<u64> {
     let of_header = header.map(str::trim).and_then(|h| {
         let date = || OffsetDateTime::parse(h, &Rfc2822).ok().map(|at| (at - now()).whole_seconds().max(1) as u64);
         h.parse().ok().or_else(date)

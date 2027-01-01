@@ -120,6 +120,7 @@ pub struct Config {
     pub gemini_api_key: Option<String>,
     /// Declared tier of the key: paid, or free (whose content Google may use).
     pub gemini_tier: String,
+    pub local_ai_hosts: Vec<String>,
     pub google_base: String,
     /// Calls to Google at the same time, for all workers together.
     pub google_parallel: usize,
@@ -236,6 +237,7 @@ impl Config {
                 None | Some("free") => "free".into(),
                 Some(_) => bail!("GEMINI_KEY_TIER must be paid or free"),
             },
+            local_ai_hosts: list(plain(get, "ECHOES_LOCAL_AI_HOSTS").map(|s| s.to_ascii_lowercase())),
             google_base: plain(get, "GOOGLE_API_BASE").unwrap_or_else(|| format!("https://{GOOGLE_HOST}")).trim_end_matches('/').to_owned(),
             google_parallel: match plain(get, "ECHOES_GOOGLE_PARALLEL").map(|v| v.parse()) {
                 None => 4,

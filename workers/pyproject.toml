@@ -1,6 +1,6 @@
 [project]
 name = "echoes-worker"
-version = "0.5.0"
+version = "0.6.0"
 description = "Echoes worker: speech, document, translation, statement and export jobs"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -28,9 +28,9 @@ function useMeaning(defs: Defs) {
     backlog: t('Items not certified yet, by how long ago their text was ready.', 'Item yang belum disahkan, mengikut berapa lama teksnya telah sedia.'),
     corrections_per_100_words: t('Words people changed for every 100 the machine wrote. Lower means the machine text was better.', 'Perkataan yang diubah bagi setiap 100 yang ditulis mesin. Lebih rendah bermakna teks mesin lebih baik.'),
     disagree_rate: t('Words the two models heard differently, where a second model was used.', 'Perkataan yang didengar berbeza oleh kedua-dua model, jika model kedua digunakan.'),
-    cost: t('Estimated from Google\'s price list. The invoice from Google may differ.', 'Dianggarkan daripada senarai harga Google. Invois Google mungkin berbeza.'),
+    cost: t('Estimated using provider prices. Invoices may differ.', 'Dianggarkan mengikut harga penyedia. Invois mungkin berbeza.'),
     retention_due_30_days: t('Items whose keeping time ends within 30 days.', 'Item yang tempoh simpanannya tamat dalam 30 hari.'),
-    ai: t('Estimated from Google\'s price list. The invoice from Google may differ.', 'Dianggarkan daripada senarai harga Google. Invois Google mungkin berbeza.'),
+    ai: t('Estimated using provider prices. Invoices may differ.', 'Dianggarkan mengikut harga penyedia. Invois mungkin berbeza.'),
   };
   return (k: string): string | undefined => own[k] ?? defs[k];
 }
@@ -127,7 +127,7 @@ function WorkView({ d }: { d: WorkDashboard }) {
       <SourceWarnings rows={d.source_warnings} means={means('source_warnings')} />
       <Section title={t('Cost and keeping', 'Kos dan penyimpanan')}>
         <Readings rows={[
-          { label: t('AI cost today', 'Kos AI hari ini'), value: <>{usd(d.cost.today_usd)}{cap !== null && <span className="muted"> {t('of a limit of ', 'daripada had ')}{usd(cap)}</span>}{cap !== null && <Meter value={d.cost.today_usd} of={cap} label={t('Used of today\'s limit', 'Digunakan daripada had hari ini')} />}</>, means: cap === null ? t('No daily limit is set for this department.', 'Tiada had harian ditetapkan bagi jabatan ini.') : t('AI stops for the day when the limit is reached.', 'AI berhenti untuk hari itu apabila had dicapai.') },
+          { label: t('AI cost today', 'Kos AI hari ini'), value: <>{usd(d.cost.today_usd)}{cap !== null && <span className="muted"> {t('of a limit of ', 'daripada had ')}{usd(cap)}</span>}{cap !== null && <Meter value={d.cost.today_usd} of={cap} label={t('Used of today\'s limit', 'Digunakan daripada had hari ini')} />}</>, means: cap === null ? t('No daily limit is set for this department.', 'Tiada had harian ditetapkan bagi jabatan ini.') : t('All paid AI shares this limit. Local AI continues when it is reached.', 'Semua AI berbayar berkongsi had ini. AI tempatan terus berjalan apabila had dicapai.') },
           { label: t('AI cost in the period', 'Kos AI dalam tempoh'), value: usd(d.cost.period_usd), means: means('cost') },
           { label: t('Due for disposal soon', 'Akan tiba masa pelupusan'), value: num(d.retention_due_30_days), means: means('retention_due_30_days') },
         ]} />

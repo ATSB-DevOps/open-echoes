@@ -88,6 +88,7 @@ function AddForm({ spaces }: { spaces: Workspace[] }) {
   const dept = depts.data?.items.find((d) => d.id === space?.department_id);
   // The person decides how sensitive it is. Nothing is chosen for them unless their department said so.
   const c = picked ?? dept?.settings.default_classification ?? null;
+  const translation = useVerdict(space?.department_id ?? null, c ?? 'public', 'translate');
   const verdict = useVerdict(space?.department_id ?? null, c ?? 'public');
   const secondOn = second ?? dept?.settings.second_opinion ?? false;
   const sound = how === 'record' || files.length === 0 || files.some((f) => /^(audio|video)\//.test(f.type));
@@ -205,6 +206,7 @@ function AddForm({ spaces }: { spaces: Workspace[] }) {
               <p>{t('Begun on ', 'Dimulakan pada ') + dateTime(k.batch.created_at) + '.'}{k.there > 0 && ' ' + t(num(k.there) + ' have arrived and are not sent again.', num(k.there) + ' telah sampai dan tidak dihantar semula.')}</p>
             </Notice>); })}
         </div>}
+        {space && c && into.length > 0 && <AiNotice verdict={translation} c={c} what={t('Text for translation', 'Teks untuk terjemahan')} />}
         {space && c && <AiNotice verdict={verdict} c={c} what={how === 'record' ? t('This recording', 'Rakaman ini') : how === 'web' ? t('The page', 'Laman ini') : files.length > 1 ? t('These files', 'Fail-fail ini') : t('This file', 'Fail ini')} />}
         <ErrorNote error={send.error} />
         {send.error instanceof ApiError && send.error.file !== null && list[send.error.file - 1] && <p className="field-error">{t('It is about the file ', 'Ini tentang fail ')}{list[send.error.file - 1]!.path}</p>}

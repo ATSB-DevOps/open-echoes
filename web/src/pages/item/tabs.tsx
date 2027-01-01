@@ -25,7 +25,7 @@ type SourceProps = { item: Item; byId: ReadonlyMap<string, Segment>; openSource:
 function Made({ item, lines, kind, title, text, action, children }: { item: Item; lines: Query<SegmentList>; kind: Extract<RenditionKind, 'summary' | 'extraction'>; title: string; text: string; action: string; children: (r: Rendition, /** The lines of the transcript, only while this is known to say what they say now. */ now: readonly Segment[] | null) => ReactNode }) {
   const t = useT();
   const { lang } = useLang();
-  const verdict = useVerdict(item.department_id, item.classification);
+  const verdict = useVerdict(item.department_id, item.classification, kind === 'extraction' ? 'extract' : 'summary');
   const [language, setLanguage] = useState<string>(lang);
   const [version, setVersion] = useParam('version');
   const last = newest(item, kind), list = results(item, kind), named = list.find((r) => r.id === version), current = named ?? last, past = !!named && named.id !== last?.id;
@@ -152,7 +152,7 @@ function NewStatement({ item, onCancel }: { item: Item; onCancel: (() => void) |
   const t = useT();
   const { lang } = useLang();
   const q = useGet<Page<Template>>('/templates');
-  const verdict = useVerdict(item.department_id, item.classification);
+  const verdict = useVerdict(item.department_id, item.classification, 'statement_draft');
   const [language, setLanguage] = useState<string>(lang);
   const [template, setTemplate] = useState('');
   const [draft, setDraft] = useState(true);

@@ -34,8 +34,13 @@ async fn the_policy_gate_refuses_in_order_and_records_it() {
     expect("free_tier").await;
     root.patch("/settings/ai", json!({"tier": "paid"})).await.ok();
     expect("cost_cap").await;
+    a.admin.patch(&department, json!({"settings":{"daily_cost_cap_usd":5.0}})).await.ok();
+    site.sql(&format!("INSERT INTO model_calls (id, department_id, purpose, provider, host, model, cost_usd, status, policy_decision, input_sha256)
+        SELECT gen_random_uuid(), '{}', 'translate', provider, host, 'model', amount, 'ok', 'allowed', repeat('0', 64)
+        FROM (VALUES ('google','google',2), ('openai_outside','https://one.test',2), ('openai_outside','https://two.test',1)) v(provider,host,amount)",a.department)).await;
+    expect("cost_cap").await;
     assert_eq!(site.google.count(), 0, "nothing was sent");
-    a.admin.patch(&department, json!({"settings": {"daily_cost_cap_usd": 5.0}})).await.ok();
+    a.admin.patch(&department, json!({"settings": {"daily_cost_cap_usd": 6.0}})).await.ok();
     let (status, v) = work.transcribe(meta()).await;
     assert_eq!((status, v["timing"].as_str(), v["words"][0]["start_ms"].as_i64()), (200, Some("word"), Some(100)));
 }
@@ -386,4 +391,158 @@ async fn transcription_can_pass_while_the_department_waits_for_the_finder() {
     assert_eq!(response.0, 200);
     let body = site.google.all().last().unwrap().json()["input"].to_string();
     assert!(!body.contains("morning") && body.contains("[PERSON_"));
+}
+
+#[tokio::test]
+async fn keyless_text_endpoint_is_pinned_masked_and_registered() {
+    let site = Site::with(&[("GEMINI_API_KEY", ""), ("ECHOES_LOCAL_AI_HOSTS", "127.0.0.1")]).await;
+    let root = site.setup().await;
+    let a = site.office(&root, "Alpha").await;
+    let endpoint = json!({"name":"local","url":site.google.url,"model":"tiny","local":true,"purposes":["translate"]});
+    root.patch("/settings/ai", json!({"endpoints":[endpoint]})).await.refused(403, "step_up_required");
+    let save =
+        async |endpoints: Value| root.patch("/settings/ai", json!({"endpoints":endpoints,"step_up":site.step_up(&root).await})).await.ok();
+    save(json!([endpoint])).await;
+    let answer = json!({"choices":[{"finish_reason":"stop","message":{"content":r#"{"segments":[{"id":"s1","text":"hello"}]}"#}}],"usage":{"prompt_tokens":10,"completion_tokens":5}});
+    site.google.answer(200, json!({"data":[{"id":"tiny"}]}));
+    site.google.answer(200, answer.clone());
+    let test = root.post("/settings/ai/test?endpoint=local", json!({})).await.ok();
+    assert_eq!(test["ok"], true, "{test}");
+    assert_eq!(site.google.all()[0].path, "/v1/models");
+    assert_eq!(
+        site.count(
+            "SELECT count(*) FROM model_calls WHERE department_id IS NULL AND provider='openai_local' AND request_sha256 IS NOT NULL"
+        )
+        .await,
+        2
+    );
+    let item = a.operator.upload_as(&a.workspace, "A", "internal", "a.pdf", b"pdf").await.ok();
+    assert_eq!(site.claim(&["ingest_document"]).await.unwrap().result(json!({"segments":[{"text":"A"}]})).await.0, 204);
+    let d = format!("/departments/{}", a.department);
+    a.admin
+        .patch(&d, json!({"settings":{"max_ai_classification":"public","max_local_ai_classification":"public","daily_cost_cap_usd":0}}))
+        .await
+        .ok();
+    a.admin.post(&format!("{d}/mask-rules"), json!({"rules":{"always":{"Jasmin Malik":"name"},"never":[],"patterns":{}}})).await.ok();
+    for (word, class) in [("satu", "internal"), ("dua", "restricted")] {
+        a.operator
+            .post(
+                "/glossary",
+                json!({"department_id":a.department,"term":word,"language":"ms","translations":{"en":word},"classification":class}),
+            )
+            .await
+            .ok();
+    }
+    a.operator
+        .post(&format!("/items/{}/renditions", item["id"].as_str().unwrap()), json!({"kind":"translation","language":"en"}))
+        .await
+        .ok();
+    let job = site.claim(&["translate"]).await.unwrap();
+    let ask = json!({"purpose":"translate","input":{"target_language":"en","segments":[{"id":"s1","text":"Jasmin Malik satu dua"}]}});
+    assert_eq!(job.call("generate", ask.clone()).await.0, 403);
+    assert_eq!(
+        site.count(
+            "SELECT count(*) FROM model_calls WHERE provider='openai_local' AND policy_reason='classification' AND request_sha256 IS NULL"
+        )
+        .await,
+        1
+    );
+    a.admin.patch(&d, json!({"settings":{"max_local_ai_classification":"internal"}})).await.ok();
+    site.state.places.pause(600);
+    site.google.answer(200, answer);
+    let (status, v) = job.call("generate", ask.clone()).await;
+    assert_eq!(status, 200, "{v}");
+    assert_eq!(v["model"], "tiny");
+    let seen = site.google.all().pop().unwrap();
+    assert_eq!(seen.path, "/v1/chat/completions");
+    assert!(!seen.headers.contains_key("authorization"));
+    let wire = seen.json();
+    assert_eq!(wire["response_format"]["type"], "json_schema");
+    assert!(!wire.to_string().contains("Jasmin"));
+    let input: Value = serde_json::from_str(wire["messages"][1]["content"].as_str().unwrap()).unwrap();
+    assert_eq!(input["glossary"].as_array().unwrap().len(), 1);
+    assert_eq!(site.text("SELECT request_sha256 FROM model_call_log WHERE job_id IS NOT NULL AND status='ok'").await, sha256(&seen.body));
+    assert_eq!(site.count("SELECT count(*) FROM model_call_log WHERE provider='openai_local' AND cost_usd=0 AND input_tokens=10").await, 2);
+    save(json!([])).await;
+    site.state.places.resume();
+    assert_eq!(job.call("generate", ask).await.0, 403);
+    assert_eq!(
+        site.count("SELECT count(*) FROM model_calls WHERE policy_reason='destination_changed' AND provider='openai_local'").await,
+        1
+    );
+    assert_eq!(site.google.count(), 3);
+}
+
+#[tokio::test]
+async fn endpoint_keys_stay_with_the_address_and_non_text_jobs_are_rejected() {
+    let site = Site::with(&[("ECHOES_LOCAL_AI_HOSTS", "127.0.0.1")]).await;
+    let root = site.setup().await;
+    let mut e =
+        json!({"name":"server","url":site.google.url,"api_key":"secret-for-text","model":"tiny","local":true,"purposes":["summary"]});
+    let save =
+        async |endpoint: &Value| root.patch("/settings/ai", json!({"step_up":site.step_up(&root).await,"endpoints":[endpoint]})).await;
+    let saved = save(&e).await.ok();
+    assert_eq!(saved["endpoints"][0]["has_key"], true);
+    assert!(!saved.to_string().contains("secret-for-text"));
+    assert_eq!(site.count("SELECT count(*) FROM settings WHERE value::text LIKE '%secret-for-text%'").await, 0);
+    e = saved["endpoints"][0].clone();
+    e["url"] = json!(site.mail.url);
+    assert_eq!(save(&e).await.ok()["endpoints"][0]["has_key"], false);
+    e["purposes"] = json!(["ocr"]);
+    assert!(save(&e).await.status >= 400);
+}
+
+#[tokio::test]
+async fn a_failed_or_reassigned_server_never_sends_text_to_google() {
+    let site = Site::with(&[("ECHOES_LOCAL_AI_HOSTS", "127.0.0.1")]).await;
+    let root = site.setup().await;
+    let office = site.office(&root, "Alpha").await;
+    let item = site.recording(&office.operator, &office.workspace, "one", "internal").await;
+    let before = site.google.count();
+    let endpoint = json!({"name":"first","url":site.mail.url,"model":"tiny","local":true,"purposes":["translate"]});
+    root.patch("/settings/ai", json!({"endpoints":[endpoint],"step_up":site.step_up(&root).await})).await.ok();
+    office.operator.post(&format!("/items/{item}/renditions"), json!({"kind":"translation","language":"en"})).await.ok();
+    let job = site.claim(&["translate"]).await.unwrap();
+    let ask = json!({"purpose":"translate","input":{"target_language":"en","segments":[{"id":"s1","text":"satu"}]}});
+    for (reason, refusal, status) in [("length", None, 502), ("stop", Some("blocked"), 422)] {
+        site.mail.answer(200, json!({"choices":[{"finish_reason":reason,"message":{"refusal":refusal,"content":"{\"segments\":[]}"}}]}));
+        assert_eq!(job.call("generate", ask.clone()).await.0, status);
+    }
+    assert_eq!(site.count("SELECT count(*) FROM model_call_log WHERE provider='openai_local' AND status='error' AND error_code IN ('incomplete','refused')").await,2);
+    root.patch("/settings/ai", json!({"endpoints":[],"step_up":site.step_up(&root).await})).await.ok();
+    assert_eq!(job.call("generate", ask).await.0, 403);
+    assert_eq!(site.google.count(), before);
+    let id = job.job["id"].as_str().unwrap();
+    assert_eq!(job.call("fail", json!({"code":"policy_denied","message":"Destination changed.","retryable":false})).await.0, 204);
+    office.operator.post(&format!("/jobs/{id}/retry"), json!({})).await.ok();
+    assert_eq!(site.count(&format!("SELECT count(*) FROM jobs WHERE id='{id}' AND endpoint IS NULL AND status='queued'")).await, 1);
+}
+
+#[tokio::test]
+async fn restricted_local_work_requires_confirmation_even_with_a_restricted_ceiling() {
+    let site = Site::with(&[("ECHOES_LOCAL_AI_HOSTS", "127.0.0.1")]).await;
+    let root = site.setup().await;
+    let a = site.office(&root, "Alpha").await;
+    let item = site.recording(&a.operator, &a.workspace, "one", "internal").await;
+    a.operator.patch(&format!("/items/{item}"), json!({"classification":"restricted"})).await.ok();
+    a.admin.patch(&format!("/departments/{}", a.department), json!({"settings":{"max_local_ai_classification":"restricted"}})).await.ok();
+    let save = async |confirmed: bool| {
+        let endpoint =
+            json!({"name":"local","url":site.google.url,"model":"tiny","local":true,"confirmed":confirmed,"purposes":["translate"]});
+        root.patch("/settings/ai", json!({"endpoints":[endpoint],"step_up":site.step_up(&root).await})).await.ok();
+    };
+    save(false).await;
+    a.operator.post(&format!("/items/{item}/renditions"), json!({"kind":"translation","language":"en"})).await.ok();
+    let job = site.claim(&["translate"]).await.unwrap();
+    let ask = json!({"purpose":"translate","input":{"target_language":"en","segments":[{"id":"s1","text":"satu"}]}});
+    assert_eq!(job.call("generate", ask.clone()).await.0, 403);
+    assert_eq!(site.count("SELECT count(*) FROM model_calls WHERE provider='openai_local' AND policy_reason='classification'").await, 1);
+    save(true).await;
+    let path = format!("/jobs/{}", job.job["id"].as_str().unwrap());
+    a.operator.post(&format!("{path}/cancel"), json!({})).await.ok();
+    a.operator.post(&format!("{path}/retry"), json!({})).await.ok();
+    let retry = site.claim(&["translate"]).await.unwrap();
+    site.google
+        .answer(200, json!({"choices":[{"finish_reason":"stop","message":{"content":r#"{"segments":[{"id":"s1","text":"one"}]}"#}}]}));
+    assert_eq!(retry.call("generate", ask).await.0, 200);
 }
