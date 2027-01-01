@@ -1,0 +1,4 @@
+[env]
+# Each test has a database of its own and up to two servers. More at once than this need more memory than the PostgreSQL of
+# docs/DEVELOPMENT.md has. RUST_TEST_THREADS in the environment, or -- --test-threads=N, sets another number.
+RUST_TEST_THREADS = "6"

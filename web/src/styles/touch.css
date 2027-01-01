@@ -1,0 +1,12 @@
+/* For fingers: 44 px each way, and 24 px for links inside a line of text. Links that stand alone take their room from the
+   space around them, so the page looks the same. */
+@media (pointer: coarse), (max-width: 44.99em) {
+  .btn.small { min-height: var(--tap); min-width: var(--tap); } .btn.only.small { width: var(--tap); } .btn.only { flex: none; min-width: var(--tap); }
+  p a { padding-block: 3px; } .others a { display: inline-block; padding-block: 12px; min-width: var(--tap); } .nav-group a { min-height: var(--tap); }
+  a.alone, .ledger-main > p:first-child > a, .ledger-main > a, a.ledger-main, .table .cell > a:not(.btn), .steps a, .hits h2 a { display: inline-block; padding-block: 12px; margin-block: -12px; min-width: var(--tap); }
+  .back { min-height: var(--tap); margin-block: -8px; } .wordmark { min-height: var(--tap); }
+  .prompt summary { padding-block: 12px; margin-block: -12px; } .ref-api summary { padding-block: 10px; } .again summary { padding-block: 10px; }
+  .check label { padding: 10px 0 10px 30px; margin: -10px 0 -10px -30px; position: relative; } .check input { z-index: 1; }
+  .seg-time { min-width: var(--tap); padding: 11px 4px; margin: -11px -4px; }
+  .source { min-height: var(--tap); } .seg-speaker select, .speed select, select.more-langs { min-height: var(--tap); } .wave-whole { height: var(--tap); }
+}

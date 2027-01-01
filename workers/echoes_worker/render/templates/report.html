@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "macros.html" import facts %}
+{% block style %}
+.figures { display: flex; flex-wrap: wrap; gap: 5mm 12mm; margin: 6mm 0 2mm; }
+.figure .value { font-size: 16pt; font-weight: 600; color: var(--deep); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.figure .name { font-size: 8.5pt; color: var(--quiet); }
+.data { font-size: {{ 8 if dense else 9 }}pt; }
+.data .num { padding-right: 3mm; } .data td { overflow-wrap: anywhere; }
+dt { font-weight: 600; margin-top: 2mm; break-after: avoid; } dd { margin: 0; color: var(--quiet); }
+{% endblock %}
+{% block body %}
+<h1>{{ r.title }}</h1>
+<p class="lead">{{ r.scope }}</p>
+{{ facts(rows) }}
+{% if cut %}<p class="note warn">{{ cut }}</p>{% endif %}
+{% if figures %}<div class="figures">{% for f in figures %}<div class="figure"><div class="value">{{ f.value }}</div><div class="name">{{ f.label }}</div></div>{% endfor %}</div>{% endif %}
+{% for note in r.get("notes") or [] %}<p class="note">{{ note }}</p>{% endfor %}
+{% for s in sections %}
+<h2>{{ s.title }}</h2>
+{% if s.get("note") %}<p class="small">{{ s.note }}</p>{% endif %}
+{% if s.left_out %}<p class="note warn">{{ s.left_out }}</p>{% endif %}
+{% if s.rows %}<table class="grid data{{ ' fixed' if s.widths }}"><thead><tr>{% for c in s.columns %}<th scope="col"{% if c.right %} class="num"{% endif %} style="white-space:normal{% if s.widths %};width:{{ s.widths[loop.index0] }}%{% endif %}">{{ c.label }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in s.rows %}<tr>{% for cell in row %}<td{% if s.columns[loop.index0].right %} class="num"{% endif %}>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% elif not s.left_out %}<p>{{ t("no_rows") }}</p>{% endif %}
+{% endfor %}
+{% if r.get("definitions") %}<h2>{{ t("definitions") }}</h2><dl>{% for d in r.definitions %}<dt>{{ d.term }}</dt><dd>{{ d.meaning }}</dd>{% endfor %}</dl>{% endif %}
+{% endblock %}

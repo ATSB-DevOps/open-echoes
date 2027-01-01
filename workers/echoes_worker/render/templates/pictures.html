@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block style %}section { overflow-wrap: anywhere; } section p { white-space: pre-wrap; }{% endblock %}
+{% block body %}
+{% set ms = lang == 'ms' %}
+{% set labels = {
+  'described': ('Described', 'Dihuraikan'), 'decoration': ('Decoration', 'Hiasan'),
+  'text_only': ('Text only', 'Teks sahaja'), 'blank': ('One colour', 'Satu warna'),
+  'not_described': ('Not described', 'Tidak dihuraikan'), 'linked_only': ('Link only', 'Pautan sahaja'),
+  'policy': ('AI policy', 'Dasar AI'), 'ai_off': ('AI is off', 'AI dimatikan'),
+  'unreadable_format': ('Cannot open picture', 'Gambar tidak dapat dibuka'),
+  'over_limit': ('Picture limit reached', 'Had gambar dicapai'), 'failed': ('Failed', 'Gagal'),
+  'repeated': ('Repeated logo', 'Logo berulang'), 'page_scan': ('Page scan with text', 'Imbasan halaman dengan teks'),
+  'unreviewed': ('Unreviewed', 'Belum disemak'), 'confirmed': ('Confirmed', 'Disahkan'),
+  'corrected': ('Corrected', 'Dibetulkan'), 'rejected': ('Rejected', 'Ditolak')
+} %}
+<h1>{{ 'Gambar' if ms else 'Pictures' }}</h1>
+<p>Descriptions were written by an AI model and checked by the persons named. They are not part of the transcript or of its certificate.</p>
+{% if ms %}<p>Huraian ditulis oleh model AI dan disemak oleh orang yang dinamakan. Huraian bukan sebahagian daripada transkrip atau sijilnya.</p>{% endif %}
+<p>{{ 'Belum disemak' if ms else 'Unreviewed' }} {{ paper.unreviewed }} · {{ 'Terlalu kecil' if ms else 'Too small' }} {{ paper.tiny }}</p>
+{% if paper.running %}<p>{{ 'Proses lain sedang berjalan.' if ms else 'Another run was under way.' }}</p>{% endif %}
+{% for p in paper['items'] %}
+<section>
+<h2>{{ loop.index }} · {% for place in p.places %}{{ where({"locator": place}) }}{% if not loop.last %}, {% endif %}{% endfor %}</h2>
+<p>{{ 'Hasil' if ms else 'Outcome' }} {% for code in [p.outcome, p.reason, p.get("state")] if code %} · {{ labels[code][ms | int] }}{% endfor %}
+{% if p.get("by") %}{{ p.by.name }} · {{ p.at }}{% endif %}</p>
+{% if p.get("title") %}<h3>{{ p.title }}</h3><p>{{ p.description }}</p>{% endif %}
+{% if p.get("machine") %}<h3>{{ 'Teks mesin' if ms else 'Machine text' }}</h3><p>{{ p.machine.title }}
+{{ p.machine.description }}</p>{% endif %}
+<p>{{ 'Asal' if ms else 'Original' }} SHA-256 {{ p.original_sha256 or (('Paparan PDF' if ms else 'PDF render') if p.clean_sha256 else '—') }}
+{{ 'Salinan bersih' if ms else 'Clean copy' }} SHA-256 {{ p.clean_sha256 or '—' }}</p>
+</section>
+{% endfor %}
+{% endblock %}

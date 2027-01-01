@@ -1,0 +1,9 @@
+# On top of compose.yaml and compose.test.yaml: a copy for the load test alone, beside any other. See load.sh.
+services:
+  migrate: { image: "echoes-api:batch" }
+  api:
+    image: echoes-api:batch
+    env_file: !override [deploy/test/load.env]
+  worker: { image: "echoes-worker:batch" }
+  google-stub: { image: "echoes-google-stub:batch", mem_limit: 2g }   # it hears whole recordings
+  mail-stub: { ports: !override ["127.0.0.1:21498:8498"] }

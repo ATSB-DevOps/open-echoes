@@ -1,0 +1,201 @@
+# Written by tests/api/integrity.rs: what really came out. The columns are explained in integrity.txt. Below each line stands
+# what was done, then what the server said, and what the checkers said by themselves where that is something else.
+
+nothing         -        silent  0     0       0     made     made     silent
+    nothing was done
+statements      changed  finds   1     1       1     refused  refused  named   The statement {locked} is not what
+    statements: UPDATE statements SET locked_by = '{viewer}' WHERE id = '{locked}'
+      server: The statement {locked} is not what the audit log says it was after its last change.
+statements      missing  finds   1     1       1     refused  gone     named   The statement {locked} is missing.
+    statements: DELETE FROM statements WHERE id = '{locked}'
+      server: The statement {locked} is missing. The audit log names it.
+statements      added    finds   1     1       1     refused  refused  silent  The statement {nobody} is not in the audit log.
+    statements, statement_versions: COPY statements WHERE id = '{draft}' SET id = '{nobody}'; COPY statement_versions WHERE statement_id = '{draft}' SET statement_id = '{nobody}', content_sealed = '{content_of_nobody}'
+      server: The statement {nobody} is not in the audit log.
+blocks          changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    statement_versions: UPDATE statement_versions SET content_sealed = '{content_changed}', sha256 = '{sha_changed}' WHERE statement_id = '{locked}' AND version = 2
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+blocks          missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    statement_versions: UPDATE statement_versions SET content_sealed = '{content_less}', sha256 = '{sha_less}' WHERE statement_id = '{locked}' AND version = 2
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+blocks          added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    statement_versions: UPDATE statement_versions SET content_sealed = '{content_more}', sha256 = '{sha_more}' WHERE statement_id = '{locked}' AND version = 2
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+revisions       changed  finds   1     1       1     refused  -        silent  Pass 1 of the transcript with its revisions is not what
+    segment_revisions: UPDATE segment_revisions SET text_sealed = '{text_changed}' WHERE segment_id = '{segment}' AND revision = 1
+      server: Pass 1 of the transcript with its revisions is not what the audit log says it was after its last change.
+revisions       missing  finds   1     1       1     refused  -        silent  Pass 1 of the transcript with its revisions is not what
+    segment_revisions: DELETE FROM segment_revisions WHERE segment_id = '{segment}' AND revision = 1
+      server: Pass 1 of the transcript with its revisions is not what the audit log says it was after its last change.
+revisions       added    finds   1     1       1     refused  -        silent  Pass 1 of the transcript with its revisions is not what
+    segment_revisions: COPY segment_revisions WHERE segment_id = '{segment}' AND revision = 2 SET revision = 3, text_sealed = '{text_more}', words_sealed = '{words_more}'
+      server: Pass 1 of the transcript with its revisions is not what the audit log says it was after its last change.
+revisions       changed  finds   1     1       1     refused  -        silent  The list of flags and word times of pass 1 of the transcript is not what
+    segments: UPDATE segments SET edited = NOT edited WHERE id = '{segment}'
+      server: The list of flags and word times of pass 1 of the transcript is not what the audit log says it was after its last change.
+certifications  changed  finds   1     1       1     refused  -        silent  The certificate {now} is not what
+    certifications: UPDATE certifications SET certified_by = '{viewer}' WHERE id = '{now}'
+      server: The certificate {now} is not what the audit log says it was after its last change.
+certifications  changed  finds   1     1       1     refused  -        named   The record of the item is not what
+    items: UPDATE items SET certified_by = '{viewer}' WHERE id = '{item}'
+      server: The record of the item is not what the audit log says it was after its last change.
+certifications  missing  finds   1     1       1     refused  -        silent  The certificate {now} is missing.
+    certifications: DELETE FROM certifications WHERE id = '{now}'
+      server: The certificate {now} is missing. The audit log names it.
+certifications  added    finds   1     1       1     refused  -        silent  The certificate {nobody} is not in the audit log.
+    certifications: COPY certifications WHERE id = '{old}' SET id = '{nobody}'
+      server: The certificate {nobody} is not in the audit log.
+reopenings      changed  finds   1     1       1     refused  -        silent  The certificate {old} is not what
+    certifications: UPDATE certifications SET reopen_reason = 'nothing at all' WHERE id = '{old}'
+      server: The certificate {old} is not what the audit log says it was after its last change.
+reopenings      missing  finds   1     1       1     refused  -        silent  The certificate {old} is not what
+    certifications: DELETE FROM certifications WHERE id = '{now}'; UPDATE certifications SET reopened_at = NULL, reopened_by = NULL, reopen_reason = NULL WHERE id = '{old}'
+      server: The certificate {now} is missing. The audit log names it.
+      server: The certificate {old} is not what the audit log says it was after its last change.
+reopenings      added    finds   1     1       1     refused  -        silent  The certificate {now} is not what
+    certifications: UPDATE certifications SET reopened_at = now(), reopened_by = '{viewer}', reopen_reason = 'a name is wrong' WHERE id = '{now}'
+      server: The certificate {now} is not what the audit log says it was after its last change.
+signatures      changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET created_at = created_at - interval '1 day' WHERE statement_id = '{locked}' AND signer_role = 'witness'
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+signatures      missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: DELETE FROM signatures WHERE statement_id = '{locked}' AND signer_role = 'witness'
+      server: The signatures of the statement {locked} are not the ones that the audit log names.
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+signatures      added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: COPY signatures WHERE id = '{signature}' SET id = '{nobody}', detail_sealed = '{signature_of_nobody}'
+      server: The signatures of the statement {locked} are not the ones that the audit log names.
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+read-backs      changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    readbacks: UPDATE readbacks SET method = 'self_read' WHERE id = '{readback}'
+      server: The read-backs of the statement {locked} are not the ones that the audit log names.
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+read-backs      missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    readbacks: DELETE FROM readbacks WHERE id = '{readback}'
+      server: The read-backs of the statement {locked} are not the ones that the audit log names.
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+read-backs      added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    readbacks: COPY readbacks WHERE id = '{readback}' SET id = '{nobody}', detail_sealed = '{readback_of_nobody}'
+      server: The read-backs of the statement {locked} are not the ones that the audit log names.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+handovers       changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET handed_over = false WHERE id = '{signature}'
+      server: The signatures of the statement {locked} are not the ones that the audit log names.
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+handovers       missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET handed_over = NULL WHERE id = '{signature}'
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+handovers       added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET handed_over = true WHERE statement_id = '{locked}' AND signer_role = 'officer'
+      server: The signatures of the statement {locked} are not the ones that the audit log names.
+      server: The locked statement {locked} was changed.
+      server: The statement {locked} is not what the audit log says it was after its last change.
+      only the server: The locked statement {locked} was changed.
+originals       changed  finds   1     1       1     refused  -        named   The original file is not the one that the audit log names.
+    items: UPDATE items SET sha256 = repeat('0', 64) WHERE id = '{item}'
+      server: The original file is not the one that the audit log names.
+      server: The record of the item is not what the audit log says it was after its last change.
+      server: The original file is not the one that the record of the item names.
+originals       changed  finds   none  -       -     refused  -        silent  The original file is not the one that the record of the item names.
+    blobs, jobs, audit_log, audit_marks, audit_checkpoints: UPDATE blobs SET sha256 = repeat('0', 64) WHERE id = '{original}'
+      server: The original file is not the one that the record of the item names.
+originals       changed  finds   1     0       0     refused  -        silent  The item is not in the case that the audit log names.
+    items: UPDATE items SET workspace_id = '{case}' WHERE id = '{item}'
+      server: The item is not in the case that the audit log names.
+      only the server: The item is not in the case that the audit log names.
+originals       missing  finds   none  -       -     refused  -        silent  The original file is not the one that the record of the item names.
+    blobs, jobs, audit_log, audit_marks, audit_checkpoints: DELETE FROM blobs WHERE id = '{original}'
+      server: The original file is not the one that the record of the item names.
+originals       added    silent  0     0       0     made     -        silent
+    blobs, jobs, audit_log, audit_marks, audit_checkpoints: COPY blobs WHERE id = '{original}' SET id = '{nobody}'
+originals       changed  silent  none  -       -     made     -        silent
+    DISK change
+originals       missing  silent  none  -       -     made     -        silent
+    DISK remove
+originals       added    silent  0     0       0     made     -        silent
+    DISK add
+disposals       changed  finds   -     -       -     -        refused  named
+    disposals: UPDATE disposals SET certificate = replace(certificate, 'keeping time is over', 'the file was damaged')
+      server: The signature of the certificate of the disposal is wrong.
+      server: The certificate of the disposal is not the one that the audit log names.
+disposals       changed  finds   -     -       -     -        refused  silent
+    items: UPDATE items SET created_at = created_at - interval '1 day' WHERE id = '{disposed}'
+      server: The item is not the one that the certificate of the disposal describes.
+disposals       missing  finds   -     -       -     -        refused  named
+    disposals: DELETE FROM disposals WHERE item_id = '{disposed}'
+      server: The certificate of the disposal is missing. The audit log names it.
+disposals       added    silent  0     0       0     made     -        named
+    disposals: COPY disposals WHERE item_id = '{disposed}' SET item_id = '{item}'
+packs           changed  silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: UPDATE jobs SET requested_by = '{viewer}' WHERE status = 'done' AND params->>'format' = 'evidence_pack'
+packs           changed  silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: UPDATE jobs SET finished_at = finished_at - interval '2 minutes' WHERE status = 'done' AND params->>'format' = 'evidence_pack'
+packs           missing  silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: DELETE FROM jobs WHERE status = 'done' AND params->>'format' = 'evidence_pack'
+packs           added    silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: COPY jobs WHERE status = 'done' AND params->>'format' = 'evidence_pack' LIMIT 1 SET id = '{nobody}'
+speakers        changed  finds   1     1       1     refused  -        silent  The record of the speakers is not what
+    speakers: UPDATE speakers SET role = 'witness' WHERE item_id = '{item}' AND label = 'Speaker 1'
+      server: The certificate is about another text than the present one.
+      server: The record of the speakers is not what the audit log says it was after its last change.
+speakers        missing  finds   1     1       1     refused  -        silent  The record of the speakers is not what
+    speakers: DELETE FROM speakers WHERE item_id = '{item}' AND label = 'Speaker 1'
+      server: The certificate is about another text than the present one.
+      server: The record of the speakers is not what the audit log says it was after its last change.
+speakers        added    finds   1     1       1     refused  -        silent  The record of the speakers is not what
+    speakers: COPY speakers WHERE item_id = '{item}' AND label = 'Speaker 1' SET label = 'Speaker 9', name_sealed = NULL
+      server: The record of the speakers is not what the audit log says it was after its last change.
+translations    changed  silent  0     0       0     made     refused  silent
+    rendition_segments: UPDATE rendition_segments SET machine_sealed = '{line_changed}' WHERE rendition_id = '{translation}' AND segment_id = '{segment}'
+translations    missing  silent  0     0       0     made     gone     silent
+    renditions, rendition_segments: DELETE FROM rendition_segments WHERE rendition_id = '{translation}'; DELETE FROM renditions WHERE id = '{translation}'
+translations    added    silent  0     0       0     made     refused  silent
+    renditions: COPY renditions WHERE id = '{translation}' SET id = '{nobody}'
+templates       changed  silent  0     0       0     made     -        silent
+    templates: UPDATE templates SET closing = 'Something else.' WHERE id = '{template}'
+templates       missing  silent  0     0       0     made     -        silent
+    templates: DELETE FROM templates WHERE id = '{template}'
+templates       added    silent  0     0       0     made     -        silent
+    templates: COPY templates WHERE id = '{template}' SET id = '{nobody}'
+people          changed  silent  0     0       0     made     -        silent
+    users: UPDATE users SET display_name = 'Somebody Else' WHERE id = '{second}'
+people          missing  silent  0     0       0     made     -        silent
+    users: DELETE FROM users WHERE id = '{second}'
+people          added    silent  0     0       0     made     -        silent
+    users: COPY users WHERE id = '{second}' SET id = '{nobody}', email = 'nobody@echoes.test', display_name = 'Nobody'
+custody         changed  log     1     1       1     warns    -        warns
+    audit_log, audit_marks, audit_checkpoints, jobs: UPDATE audit_log SET detail = replace(detail, 'a name is wrong', 'nothing at all') WHERE action = 'item.reopened'
+      checkers: Audit entry {n} was changed.
+custody         missing  log     1     1       1     refused  -        warns
+    audit_log, audit_marks, audit_checkpoints, jobs: DELETE FROM audit_log WHERE action = 'item.reopened'
+      server: The certificate {old} is not what the audit log says it was after its last change.
+      server: The record of the item was changed between two entries of the audit log.
+      checkers: Audit entry {n} is missing.
+      checkers: The audit entries do not lead to the signed checkpoint.
+custody         added    log     1     1       1     refused  -        named
+    audit_log, audit_marks, audit_checkpoints, jobs: COPY audit_log WHERE action = 'item.reopened' SET seq = (SELECT max(seq) + 1 FROM audit_log a WHERE a.chain = one.chain)
+      server: The certificate {old} was changed between two entries of the audit log.
+      server: The record of the item is not what the audit log says it was after its last change.
+      checkers: The audit entries do not lead to the signed checkpoint.
+custody         added    silent  0     0       0     made     -        silent
+    audit_log, audit_marks, audit_checkpoints, jobs: APPEND item.viewed

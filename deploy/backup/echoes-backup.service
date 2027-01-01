@@ -1,0 +1,14 @@
+# See docs/OPERATIONS.md, "Backups by themselves". @ECHOES@ becomes the folder of Echoes when it is installed.
+[Unit]
+Description=Daily backup of Echoes
+Wants=network-online.target
+After=network-online.target docker.service postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart="@ECHOES@/deploy/backup-daily.sh"
+# Longer than this it hangs. The files of what is disposed of stay on the disk for 12 hours at most.
+TimeoutStartSec=12h
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes

@@ -1,0 +1,41 @@
+[Unit]
+Description=Echoes worker
+Requires=echoes-worker-line.socket
+After=echoes-api.service echoes-worker-line.socket
+JoinsNamespaceOf=echoes-worker-line.socket
+Wants=echoes-api.service
+
+[Service]
+User=echoes-worker
+Group=echoes-worker
+EnvironmentFile=/etc/echoes/worker.env
+ExecStart=/opt/echoes/workers/.venv/bin/python -m echoes_worker
+WorkingDirectory=/opt/echoes/workers
+Restart=on-failure
+RestartSec=3
+StateDirectory=echoes-worker
+StateDirectoryMode=0700
+UMask=0077
+# The worker opens files from outside. Its network holds one port, which leads to the Echoes API, and nothing else.
+PrivateNetwork=yes
+# A machine that cannot do this ignores the line above without a word. A route to anywhere shows it, and the worker then does not start.
+ExecStartPre=/bin/sh -c '! { tail -n +2 /proc/net/route; grep -v " lo$$" /proc/net/ipv6_route; } | grep -q .'
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# No Unix sockets: PostgreSQL and other services of this machine listen on them.
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+InaccessiblePaths=-/run/postgresql -/run/dbus -/run/docker.sock
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=2G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

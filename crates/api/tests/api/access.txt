@@ -1,0 +1,266 @@
+# Who gets which answer. Written from CONTRACT.md; tests/api/matrix.rs asks every line of every person.
+#
+# A line: method and path, scope of an API key ("no" when keys are refused), and the answers for
+#   a person without access, platform (viewer operator admin), department (viewer operator admin), workspace (viewer operator admin), | body
+# +  allowed: the request is carried out, or refused for what it asks and not for who asks       3  403, the role is not enough
+# l  allowed, and the answer holds the object       -  allowed, and the answer does not hold it   4  404, as if it did not exist
+# For objects of others, 403 is also right where the same question about an id that nobody has gets the same answer: it was refused
+# before the id was looked at, and so tells nothing. The test asks that, too.
+# {name} is an object of the own workspace. The same line is asked again about one of another workspace of the department and
+# one of another department. There, whoever has no access to it gets the answer of the person without access, or what "other="
+# says. An "l" of a list without a {name} in the path becomes a "-". Somebody whose access was taken away a moment ago
+# is a person without access.
+# open: needs no sign-in, and the answer is the same for everybody. All other lines: 401 without a session.
+# handover: also answered while the device is in the hands of a witness. All other lines: 403 handed_over.
+# Which fields an answer has is not in this table. E-mail addresses of other people are only for those who manage access there:
+# matrix.rs looks for them in every answer of this table, whoever asked.
+# An API key belongs to an account that is admin of the department: with the scope it gets the answer of that admin (or
+# what follows the scope, as in items:write=3), with every other scope and without this one 403.
+
+## Before sign-in
+GET /status                                         open
+POST /setup                                         open | {"setup_token": "x", "organisation": "x", "email": "x@echoes.test", "display_name": "x", "password": "a long enough one"}
+POST /auth/login                                    open | {"email": "nobody@echoes.test", "password": "a long enough one"}
+POST /auth/totp                                     open | {"ticket": "x", "code": "123456"}
+POST /auth/code                                     open | {"ticket": "x", "code": "123456"}
+POST /auth/code/resend                              open | {"ticket": "x"}
+POST /auth/invite/accept                            open | {"token": "x", "password": "a long enough one"}
+POST /auth/reset/request                            open | {"email": "nobody@echoes.test"}
+POST /auth/reset/complete                           open | {"token": "x", "password": "a long enough one"}
+GET /auth/oidc/start                                open
+GET /auth/oidc/callback                             open
+POST /auth/oidc/backchannel-logout                  open
+GET /openapi.json                                   open
+GET /signing-key                                    open
+
+## The own account
+POST /auth/logout                                   open   | {}
+POST /auth/step-up                                  no  +  +++  +++  +++  handover | {}
+GET /me                                             no  +  +++  +++  +++  handover
+PATCH /me                                           no  +  +++  +++  +++ | {"locale": "ms"}
+GET /me/sessions                                    no  +  +++  +++  +++
+POST /me/active                                     no  +  +++  +++  +++ | {}
+DELETE /me/sessions/{session}                       no  4  444  444  444
+POST /me/password                                   no  +  +++  +++  +++ | {"current": "not the right one", "new": "a long enough one"}
+PUT /me/mfa                                         no  +  +++  +++  +++ | {"method": "totp", "code": "123456"}
+POST /me/mfa/totp/begin                             no  +  +++  +++  +++ | {}
+POST /me/handover                                   no  4  444  3++  3++ | {"statement_id": "{statement}", "expected_version": 2, "role": "witness"}
+POST /me/handover/end                               no  +  +++  +++  +++  handover | {"password": "not the right one"}
+
+## Documentation
+GET /docs                                           no  +  +++  +++  +++
+GET /docs/pilot                                     no  +  +++  +++  +++
+
+## People and access
+GET /users?for={member}                             no  3  lll  33l  33l
+POST /users                                         no  3  33+  333  333 | {"email": "new@echoes.test", "display_name": "New"}
+PATCH /users/{member}                               no  3  33+  333  333 | {"display_name": "Other"}
+POST /users/{member}/invite                         no  3  33+  333  333 | {}
+POST /users/{member}/reset-mfa                      no  3  33+  333  333 | {}
+POST /users/{member}/reset-password                 no  3  33+  333  333 | {}
+DELETE /users/{member}/sessions                     no  3  33+  333  333
+GET /grants?scope=platform                          no  3  +++  333  333
+GET /grants?scope=department&id={department}        no  4  lll  3ll  33l
+GET /grants?scope=workspace&id={workspace}          no  4  444  3++  3++
+POST /grants                                        no  3  33+  333  333 | {"user_id": "{member}", "scope": "platform", "role": "viewer"}
+POST /grants                                        no  3  333  33+  333  other=4 | {"user_id": "{member}", "scope": "department", "scope_id": "{department}", "role": "viewer"}
+POST /grants                                        no                       3  334  33+  33+  other=4 | {"user_id": "{member}", "scope": "workspace", "scope_id": "{workspace}", "role": "viewer"}
+DELETE /grants/{grant}                              no  4  44+  33+  333
+POST /grants/{offer}/confirm                        no  4  444  33+  333
+GET /oidc-rules?for={rule}                          no  3  lll  33l  333
+POST /oidc-rules                                    no  4  44+  33+  333  other=4 | {"group": "staff", "scope": "department", "scope_id": "{department}", "role": "viewer"}
+DELETE /oidc-rules/{rule}                           no  4  33+  44+  444
+POST /oidc-rules/{rule}/approve                     no  4  333  44+  444
+GET /access-restorations?for={restoration}          no  3  33l  33l  333
+POST /access-restorations/{restoration}/approve     no  4  443  44+  444
+POST /departments/{department}/admin-proposals      no  3  33+  333  333 | {"email": "member@echoes.test", "reason": "The department has nobody left who runs it"}
+POST /admin-proposals/{proposal}/approve            no  3  33+  333  333 | {}
+POST /admin-proposals/{proposal}/object             no  4  44+  +++  +++ | {"reason": "This person does not work here"}
+GET /break-glass?for={glass}                        no  3  lll  33l  333
+POST /break-glass                                   no  3  33+  333  333 | {"department_id": "{department}", "reason": "The officer on duty cannot be reached", "minutes": 5}
+POST /break-glass/{glass}/end                       no  4  44+  44+  444
+GET /service-accounts?for={account}                 no  3  lll  33l  333
+POST /service-accounts                              no  3  33+  333  333 | {"name": "New system", "description": "test"}
+PATCH /service-accounts/{account}                   no  3  33+  333  333 | {"disabled": true}
+POST /service-accounts/{account}/keys               no  3  333  33+  333 | {"name": "k", "expires_days": 1, "scopes": ["items:read"]}
+DELETE /service-accounts/{account}/keys/{key}       no  3  33+  33+  333
+
+## Departments and workspaces
+GET /departments?for={department}                   no  -  lll  lll  lll
+POST /departments                                   no  3  33+  333  333 | {"name": "Gamma"}
+PATCH /departments/{department}                     no  4  44+  33+  333 | {"settings": {"retention_days": 400}}
+GET /workspaces?department_id={department}&for={workspace}  items:read  -  ---  lll  lll
+POST /workspaces                                    no  4  444  3++  333 | {"department_id": "{department}", "name": "New case", "kind": "case"}
+PATCH /workspaces/{workspace}                       no  4  444  33+  33+ | {"name": "Other name"}
+
+## Settings
+GET /settings/ai                                    no  3  +++  333  333
+PATCH /settings/ai                                  no  3  33+  333  333 | {}
+POST /settings/ai/test                              no  3  33+  333  333 | {}
+GET /settings/sign-in                               no  3  +++  333  333
+PATCH /settings/sign-in                             no  3  33+  333  333 | {}
+GET /settings/mail                                  no  3  +++  333  333
+PATCH /settings/mail                                no  3  33+  333  333 | {"provider": "none"}
+POST /settings/mail/test                            no  3  33+  333  333 | {"to": "nobody"}
+POST /settings/mail/confirm                         no  3  33+  333  333 | {"changed_at": "2020-01-01T00:00:00Z"}
+GET /settings/egress                                no  3  +++  333  333
+
+## Items
+GET /items?workspace_id={workspace}&for={item}      items:read           4  444  lll  lll
+GET /items?for={item}                               items:read           -  ---  lll  lll
+POST /items                                         items:write          4  444  3++  3++ | form
+POST /items/url                                     items:write          4  444  3++  3++ | {"workspace_id": "{workspace}", "url": "https://www.example.com/", "classification": "internal"}
+GET /items/{item}                                   items:read           4  444  lll  lll
+PATCH /items/{item}                                 items:write          4  444  3++  3++ | {"title": "Other"}
+PATCH /items/{item}                                 items:write=3        4  444  33+  33+ | {"legal_hold": true}
+PATCH /items/{item}                                 items:write          4  444  33+  33+ | {"restricted": true}
+PUT /items/{item}/acl                               no                   4  444  33+  33+ | {"user_ids": []}
+PUT /items/{item}/speakers                          no                   4  444  3++  3++ | [{"label": "Speaker 1", "name": "Ali", "role": "witness", "expected_revision": 1}]
+POST /items/{item}/reprocess                        no                   4  444  3++  3++ | {}
+POST /items/{item}/certify                          no                   4  444  33+  33+ | {"expected_transcript_version": 1, "warnings_read": []}
+POST /items/{item}/warnings/{warning}/acknowledge   no                   4  444  3++  3++ | {"note": "seen"}
+POST /items/{item}/reopen                           no                   4  444  33+  33+ | {"reason": "one more look", "expected_certification_id": "00000000-0000-4000-8000-00000000000f"}
+POST /items/{item}/dispose                          no                   4  444  33+  33+ | {"reason": "keeping time is over", "expected_state": "x"}
+GET /items/{item}/media                             items:read           4  444  +++  +++
+GET /items/{item}/original                          items:read           4  444  +++  +++
+GET /items/{item}/waveform                          items:read           4  444  +++  +++
+GET /items/{item}/segments                          transcripts:read     4  444  +++  +++
+GET /items/{item}/pictures                          transcripts:read     4  444  +++  +++
+GET /pictures/{picture}/image                       transcripts:read     4  444  +++  +++
+POST /items/{item}/describe-pictures                no                   4  444  3++  3++
+POST /pictures/{picture}/describe                   no                   4  444  3++  3++
+PATCH /pictures/{picture}                           no                   4  444  3++  3++ | {"expected_revision":1,"state":"confirmed"}
+PATCH /segments/{segment}                           no                   4  444  3++  3++ | {"text": "bila anda bayar", "expected_revision": 1}
+POST /segments/{segment}/split                      no                   4  444  3++  3++ | {"at_char": 5, "expected_revision": 1}
+POST /segments/{segment}/merge-next                 no                   4  444  3++  3++ | {"expected_revision": 1, "next_id": "00000000-0000-4000-8000-00000000000f", "expected_next_revision": 1}
+GET /segments/{segment}/lineage                     transcripts:read     4  444  +++  +++
+POST /search?for={item}                             transcripts:read     -  ---  lll  lll | {"q": "bulan"}
+POST /verify-file?for={item}                        no                   -  ---  lll  lll | {"sha256": "{sha256}", "size": 20}
+
+## Uploads: only whoever started one
+POST /uploads                                       items:write          4  444  3++  3++ | {"workspace_id": "{workspace}", "filename": "a.wav", "size": 10, "classification": "internal"}
+GET /uploads/{upload}                               items:write=4        4  444  4+4  444
+PUT /uploads/{upload}/parts/{n}                       items:write=4        4  444  4+4  444 | raw
+POST /uploads/{upload}/complete                     items:write=4        4  444  4+4  444 | {}
+DELETE /uploads/{upload}                            items:write=4        4  444  4+4  444
+
+## Batches
+POST /batches                                       items:write          4  444  3++  3++ | {"workspace_id": "{workspace}", "name": "x", "classification": "internal", "files": [{"filename": "a.wav", "size": 10}]}
+GET /batches?workspace_id={workspace}&for={batch}   items:read           4  444  lll  lll
+GET /batches?for={batch}                            items:read           -  ---  lll  lll
+GET /batches/{batch}                                items:read           4  444  lll  lll
+PATCH /batches/{batch}                              no                   4  444  3++  3++ | {"name": "Other"}
+PATCH /batches/{batch}                              no                   4  444  33+  33+ | {"urgent": true}
+GET /batches/{batch}/files                          items:read           4  444  +++  +++
+GET /batches/{batch}/files.csv                      items:read           4  444  +++  +++
+POST /batches/{batch}/files/{batchfile}/upload      items:write=3        4  444  3+3  333 | {}
+POST /batches/{batch}/stop                          no                   4  444  3++  3++ | {}
+POST /batches/{batch}/retry                         no                   4  444  3++  3++ | {"state": "stopped"}
+GET /items?batch_id={batch}&for={item}              items:read           -  ---  ---  ---
+
+## Renditions, templates and statements
+POST /items/{item}/renditions                       renditions:write     4  444  3++  3++ | {"kind": "summary", "language": "en"}
+GET /renditions/{rendition}                         transcripts:read     4  444  +++  +++
+GET /renditions/{rendition}/segments/{line}/history transcripts:read     4  444  +++  +++
+PATCH /renditions/{rendition}/segments/{line}       no                   4  444  3++  3++ | {"text": "when do you pay", "expected_revision": 1, "expected_source_revision": 1}
+GET /renditions/{translated}/file                   transcripts:read     4  444  +++  +++
+GET /templates?for={template}                       no                   -  ---  lll  lll
+POST /templates                                     no                   4  444  33+  333 | {"department_id": "{department}", "name": "New", "language": "en", "style": "qa", "header_fields": []}
+PATCH /templates/{template}                         no                   4  444  33+  333 | {"name": "Other"}
+POST /items/{item}/statements                       no                   4  444  3++  3++ | {"template_id": "{template}", "language": "en"}
+GET /statements/{statement}                         transcripts:read     4  444  lll  lll
+PUT /statements/{draft}                             no                   4  444  3++  3++ | {"header": {}, "blocks": [], "expected_version": 1, "seen_segments": {}}
+POST /statements/{draft}/submit                     no                   4  444  3++  3++ | {"expected_version": 1}
+POST /statements/{statement}/return                 no                   4  444  3++  3++ | {"reason": "one more look", "expected_version": 1, "expected_signatures": 0}
+POST /statements/{draft}/confirm-speaker            no                   4  444  3++  3++ | {"expected_version": 1, "block_id": "b1", "seen_segments": {}}
+POST /statements/{draft}/readback                   no                   4  444  3++  3++ | {"expected_version": 1, "language": "en", "method": "self_read", "corrections": [], "confirmed": true}
+GET /statements/{statement}/signing                 no                   4  444  3++  3++  handover
+POST /statements/{statement}/sign                   no                   4  444  3++  3++  handover | {"expected_version": 2, "signer_name": "x", "signer_role": "witness", "method": "drawn", "image_png_base64": "{png}", "consent_text": "x"}
+POST /statements/{statement}/lock                   no                   4  444  33+  33+ | {"expected_version": 1, "expected_signatures": 0}
+GET /statements/{statement}/versions                no                   4  444  +++  +++
+POST /statements/{statement}/supplementary          no                   4  444  3++  3++ | {}
+
+## Exports and jobs
+POST /items/{item}/exports                          exports:read         4  444  3++  3++ | {"format": "docx"}
+POST /items/{item}/exports                          exports:read         4  444  3++  3++ | {"format": "evidence_pack"}
+GET /exports/{export}/file                          exports:read         4  444  +++  +++
+GET /exports/{pack}/file                            exports:read         4  444  3++  3++
+GET /jobs/{export}                                  items:read           4  444  +++  +++
+POST /jobs/{export}/cancel                          no                   4  444  3++  3++ | {}
+POST /jobs/{export}/retry                           no                   4  444  3++  3++ | {}
+GET /events                                         no                   +  +++  +++  +++
+
+## Glossary and webhooks
+GET /glossary?department_id={department}&for={term} no                   4  444  lll  333
+POST /glossary                                      no                   4  444  3++  333 | {"department_id": "{department}", "term": "invois", "language": "ms"}
+DELETE /glossary/{term}                             no                   4  444  3++  333
+GET /webhooks?for={hook}                            no                   -  ---  --l  ---
+POST /webhooks                                      no                   4  444  33+  333 | {"department_id": "{department}", "url": "https://hooks.example.com/", "events": ["item.certified"]}
+GET /webhooks/{hook}/deliveries                     no                   4  444  33+  333
+POST /webhooks/{hook}/test                          no                   4  444  33+  333 | {}
+DELETE /webhooks/{hook}                             no                   4  444  33+  333
+
+## The log, and what is drawn from it
+GET /audit?department_id={department}&object_id={item}&for={item}  audit:read           4  444  33l  333
+GET /audit/export?department_id={department}        audit:read           4  444  33+  333
+GET /audit/heads?department_id={department}         no                   4  444  33+  333
+GET /audit/verify?department_id={department}        no                   4  444  33+  333
+POST /audit/checkpoint                              no                   4  444  33+  333 | {"department_id": "{department}"}
+GET /model-calls?department_id={department}&for={item}  audit:read  4  ---  33l  333
+GET /model-calls?item_id={item}                     audit:read           4  444  33+  33+
+GET /audit?platform=true                            audit:read=3         3  +++  333  333
+GET /audit/export?platform=true                     audit:read=3         3  +++  333  333
+GET /audit/heads?platform=true                      no                   3  +++  333  333
+GET /audit/verify?platform=true                     no                   3  +++  333  333
+POST /audit/checkpoint                              no                   3  33+  333  333 | {"platform": true}
+GET /model-calls                                    audit:read=3         3  +++  333  333
+GET /governance/overview?department_id={department} no                   4  444  +++  333
+GET /governance/overview                            no                   3  +++  333  333
+GET /governance/prompts                             no  3  +++  +++  +++
+GET /system/events                                  no                   3  +++  333  333
+GET /system/health                                  no                   3  +++  333  333
+
+## Dashboards, alerts and reports
+GET /dashboards/platform                            no                   3  +++  333  333
+GET /dashboards/department?department_id={department}  no                4  444  +++  333
+GET /dashboards/workspace?workspace_id={workspace}  no                   4  444  +++  +++
+GET /alerts?for={alert}                             no  -  lll  -ll  ---
+POST /alerts/{alert}/acknowledge                    no  4  333  43+  444 | {"note": "seen"}
+GET /reports                                        reports:read         +  +++  +++  +++
+POST /reports/usage_and_cost/run                    reports:read         4  444  +++  333 | {"department_id": "{department}", "format": "csv"}
+POST /reports/usage_and_cost/run                    reports:read         4  444  +++  +++ | {"workspace_id": "{workspace}", "format": "csv"}
+POST /reports/access_review/run                     reports:read=3       4  444  3++  333 | {"department_id": "{department}", "format": "csv"}
+POST /reports/audit_activity/run                    reports:read=3       4  444  33+  333 | {"department_id": "{department}", "format": "csv"}
+POST /reports/usage_and_cost/run                    reports:read=3       3  +++  333  333 | {"format": "csv"}
+GET /reports/runs?for={run}                         reports:read         -  ---  --l  ---
+GET /reports/runs/{run}/file                        reports:read         4  444  44+  444
+GET /reports/schedules?for={schedule}               no                   -  ---  --l  ---
+POST /reports/schedules                             no                   4  444  +++  333 | {"kind": "usage_and_cost", "params": {"department_id": "{department}"}, "cadence": "weekly", "format": "csv"}
+DELETE /reports/schedules/{schedule}                no                   4  444  44+  444
+
+## Ids that do not belong together: asked by an admin of the department, who may open both cases of it
+# {second.name} is an object of the other workspace, {other.name} one of the other department.
+mixed 4 POST /items/{item}/warnings/{second.warning}/acknowledge | {"note": "seen"}
+mixed 4 POST /items/{item}/warnings/{other.warning}/acknowledge | {"note": "seen"}
+mixed 4 GET /renditions/{rendition}/segments/{second.line}/history
+mixed 4 GET /renditions/{rendition}/segments/{other.line}/history
+mixed 4 GET /renditions/{second.rendition}/segments/{line}/history
+mixed 4 PATCH /renditions/{rendition}/segments/{second.line} | {"text": "x", "expected_revision": 1, "expected_source_revision": 1}
+mixed 4 PATCH /renditions/{rendition}/segments/{other.line} | {"text": "x", "expected_revision": 1, "expected_source_revision": 1}
+mixed 4 DELETE /service-accounts/{account}/keys/{second.key}
+mixed 4 DELETE /service-accounts/{account}/keys/{other.key}
+mixed 4 POST /items/{item}/statements | {"template_id": "{other.template}", "language": "en"}
+mixed 4 POST /items/{item}/exports | {"format": "docx", "rendition_id": "{second.rendition}"}
+mixed 4 POST /items/{item}/exports | {"format": "docx", "rendition_id": "{other.rendition}"}
+mixed 4 POST /items/{item}/exports | {"format": "pdf", "statement_id": "{second.statement}"}
+mixed 4 POST /items/{item}/exports | {"format": "pdf", "statement_id": "{other.statement}"}
+mixed 4 POST /items/{other.item}/exports | {"format": "docx", "rendition_id": "{rendition}"}
+mixed 4 GET /items?department_id={department}&workspace_id={other.workspace}
+mixed 4 GET /batches?department_id={department}&workspace_id={other.workspace}
+mixed 4 GET /model-calls?department_id={department}&item_id={other.item}
+mixed 4 POST /reports/usage_and_cost/run | {"department_id": "{department}", "workspace_id": "{other.workspace}", "format": "csv"}
+mixed 4 POST /reports/usage_and_cost/run | {"department_id": "{other.department}", "workspace_id": "{workspace}", "format": "csv"}
+mixed - POST /search?for={other.item} | {"q": "bulan", "department_id": "{department}", "workspace_id": "{other.workspace}"}
+mixed 400 PUT /items/{item}/acl | {"user_ids": ["{other.member}"]}
+POST /items/{item}/masks                           no  4  444  3++  3++ | {"expected_version":-1}
+POST /departments/{department}/mask-rules          no  4  444  33+  333 | {}

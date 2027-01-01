@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<title>{{ doc_title }}</title>
+<meta name="author" content="{{ organisation }}">
+<meta name="generator" content="Echoes by Ordinexis">
+<style>
+@page {
+  size: A4 {{ "landscape" if landscape else "portrait" }};
+  margin: 24mm 18mm 20mm 18mm;
+  @top-left { content: "{{ organisation|css }}"; font: 8pt {{ sans|safe }}; color: #4a5568; }
+  @top-right { content: "{{ level|upper|css }}"; font: 600 8pt {{ sans|safe }}; letter-spacing: 0.08em; color: {{ "#9b1c1c" if classification in ("confidential", "restricted") else "#4a5568" }}; }
+  @bottom-left { content: "{{ footer|css }}"; font: {{ "700 8.5pt" if alarm else "7.5pt" }} {{ sans|safe }}; color: {{ "#9b1c1c" if alarm else "#4a5568" }}; }
+  @bottom-right { content: "{{ t('page_of') }} " counter(page) " {{ t('of') }} " counter(pages); font: 7.5pt {{ sans|safe }}; color: #4a5568; }
+}
+:root {
+  --sans: {{ sans|safe }};
+  --serif: {{ serif|safe }};
+  --ink: #17202e; --quiet: #4a5568; --rule: #c9d1dc; --deep: #163a5f; --wash: #f2f5f9;
+}
+html { font: 9.5pt/1.5 var(--sans); color: var(--ink); }
+td.say[dir="rtl"] { direction: rtl; text-align: right; font-family: "Noto Naskh Arabic", var(--sans); }
+td.say[lang="zh-Hant"] { font-family: "Noto Sans CJK TC", var(--sans); }
+td.say[lang="ja"] { font-family: "Noto Sans CJK JP", var(--sans); }
+td.say[lang="ko"] { font-family: "Noto Sans CJK KR", var(--sans); }
+body { margin: 0; }
+h1 { font-size: 19pt; line-height: 1.25; margin: 0 0 1.5mm; color: var(--deep); font-weight: 600; bookmark-level: 1; }
+h2 { font-size: 12pt; line-height: 1.3; margin: 8mm 0 2.5mm; color: var(--deep); font-weight: 600; break-after: avoid; }
+.lead { color: var(--quiet); margin: 0 0 5mm; font-size: 10.5pt; }
+p { margin: 0 0 2.5mm; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; }
+.facts th { width: 44mm; font-weight: 400; color: var(--quiet); padding: 1mm 4mm 1mm 0; }
+.facts td { padding: 1mm 0; }
+.facts tr { border-bottom: 0.4pt solid var(--rule); }
+.hash { font-family: "Noto Sans Mono", monospace; font-size: 8pt; word-break: break-all; }
+.fixed { table-layout: fixed; } .fixed th, .fixed td { box-sizing: border-box; } /* far faster for long tables */
+.grid th { font-weight: 600; font-size: 8.5pt; color: var(--quiet); border-bottom: 1pt solid var(--deep); padding: 1.5mm 3mm 1.5mm 0; }
+.grid td { border-bottom: 0.4pt solid var(--rule); padding: 1.8mm 3mm 1.8mm 0; }
+.grid tr { break-inside: avoid; }
+.when { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--quiet); font-size: 8.5pt; }
+.say { white-space: pre-line; overflow-wrap: anywhere; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { font-size: 7pt; color: var(--deep); border: 0.6pt solid var(--deep); border-radius: 2pt; padding: 0 1.2mm; white-space: nowrap; }
+.differs { border-bottom: 1.2pt dotted #b45309; }
+.alt { font-size: 0.88em; color: #7a3e07; }
+.note { background: var(--wash); border-left: 2.5pt solid var(--deep); padding: 2.5mm 4mm; margin: 4mm 0; }
+.warn { background: #fdf3e7; border-left-color: #b45309; }
+.small { font-size: 8.5pt; color: var(--quiet); }
+{% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

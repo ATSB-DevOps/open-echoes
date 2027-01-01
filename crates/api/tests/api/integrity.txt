@@ -1,0 +1,177 @@
+# What happens when somebody writes in the database, past Echoes. Written from CONTRACT.md, section 34; tests/api/integrity.rs
+# does each of these things, asks everybody, and writes what they really said to integrity.result.txt, next to this file. Any
+# difference between the two ends the test. Whoever changes an answer changes it here and in section 34.
+#
+# Each kind of record has at least one row that was changed, one that is missing and one that was added. Below each line stands
+# what is done: the tables that are put back afterwards, and the SQL. COPY takes one row and puts it in once more, with other
+# values; DISK does it to the file; APPEND writes an entry of the log with everything that belongs to it.
+#
+# server   what Echoes itself finds when it makes a pack (record_check):  finds, silent, or log: the audit log failed its check
+# pack     exit code of verify.py for the pack as Echoes made it; none: no pack can be made
+# python   exit code of verify.py after the findings of the server were taken out of the pack: what it finds by itself
+# page     the same for VERIFY.html
+# 90A      the sheet that stands alone:  made, refused, or warns: it is made and says that the log failed its check
+# own      the paper that shows the record itself, a statement, a translation or a disposal certificate:  made, refused, gone
+# report   evidence status, for disposals the retention report:  named, silent, or warns: it says that the log failed its check
+# says     how the first sentence about it begins
+# -        does not apply
+#
+# kind          row      server  pack  python  page  90A      own      report  says
+
+nothing         -        silent  0     0       0     made     made     silent
+
+## Statements
+statements      changed  finds   1     1       1     refused  refused  named   The statement {locked} is not what
+    statements: UPDATE statements SET locked_by = '{viewer}' WHERE id = '{locked}'
+statements      missing  finds   1     1       1     refused  gone     named   The statement {locked} is missing.
+    statements: DELETE FROM statements WHERE id = '{locked}'
+statements      added    finds   1     1       1     refused  refused  silent  The statement {nobody} is not in the audit log.
+    statements, statement_versions: COPY statements WHERE id = '{draft}' SET id = '{nobody}'; COPY statement_versions WHERE statement_id = '{draft}' SET statement_id = '{nobody}', content_sealed = '{content_of_nobody}'
+
+## Blocks: the parts of a statement, sealed inside its versions
+blocks          changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    statement_versions: UPDATE statement_versions SET content_sealed = '{content_changed}', sha256 = '{sha_changed}' WHERE statement_id = '{locked}' AND version = 2
+blocks          missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    statement_versions: UPDATE statement_versions SET content_sealed = '{content_less}', sha256 = '{sha_less}' WHERE statement_id = '{locked}' AND version = 2
+blocks          added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    statement_versions: UPDATE statement_versions SET content_sealed = '{content_more}', sha256 = '{sha_more}' WHERE statement_id = '{locked}' AND version = 2
+
+## Revisions of the transcript
+revisions       changed  finds   1     1       1     refused  -        silent  Pass 1 of the transcript with its revisions is not what
+    segment_revisions: UPDATE segment_revisions SET text_sealed = '{text_changed}' WHERE segment_id = '{segment}' AND revision = 1
+revisions       missing  finds   1     1       1     refused  -        silent  Pass 1 of the transcript with its revisions is not what
+    segment_revisions: DELETE FROM segment_revisions WHERE segment_id = '{segment}' AND revision = 1
+revisions       added    finds   1     1       1     refused  -        silent  Pass 1 of the transcript with its revisions is not what
+    segment_revisions: COPY segment_revisions WHERE segment_id = '{segment}' AND revision = 2 SET revision = 3, text_sealed = '{text_more}', words_sealed = '{words_more}'
+
+## What stands beside the text: flags, whether a person edited it, and the times of the words
+revisions       changed  finds   1     1       1     refused  -        silent  The list of flags and word times of pass 1 of the transcript is not what
+    segments: UPDATE segments SET edited = NOT edited WHERE id = '{segment}'
+
+## Certifications. The report shows who certified last, which stands in the item, and compares that.
+certifications  changed  finds   1     1       1     refused  -        silent  The certificate {now} is not what
+    certifications: UPDATE certifications SET certified_by = '{viewer}' WHERE id = '{now}'
+certifications  changed  finds   1     1       1     refused  -        named   The record of the item is not what
+    items: UPDATE items SET certified_by = '{viewer}' WHERE id = '{item}'
+certifications  missing  finds   1     1       1     refused  -        silent  The certificate {now} is missing.
+    certifications: DELETE FROM certifications WHERE id = '{now}'
+certifications  added    finds   1     1       1     refused  -        silent  The certificate {nobody} is not in the audit log.
+    certifications: COPY certifications WHERE id = '{old}' SET id = '{nobody}'
+
+## Reopenings
+reopenings      changed  finds   1     1       1     refused  -        silent  The certificate {old} is not what
+    certifications: UPDATE certifications SET reopen_reason = 'nothing at all' WHERE id = '{old}'
+reopenings      missing  finds   1     1       1     refused  -        silent  The certificate {old} is not what
+    certifications: DELETE FROM certifications WHERE id = '{now}'; UPDATE certifications SET reopened_at = NULL, reopened_by = NULL, reopen_reason = NULL WHERE id = '{old}'
+reopenings      added    finds   1     1       1     refused  -        silent  The certificate {now} is not what
+    certifications: UPDATE certifications SET reopened_at = now(), reopened_by = '{viewer}', reopen_reason = 'a name is wrong' WHERE id = '{now}'
+
+## Signatures
+signatures      changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET created_at = created_at - interval '1 day' WHERE statement_id = '{locked}' AND signer_role = 'witness'
+signatures      missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: DELETE FROM signatures WHERE statement_id = '{locked}' AND signer_role = 'witness'
+signatures      added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: COPY signatures WHERE id = '{signature}' SET id = '{nobody}', detail_sealed = '{signature_of_nobody}'
+
+## Read-backs
+read-backs      changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    readbacks: UPDATE readbacks SET method = 'self_read' WHERE id = '{readback}'
+read-backs      missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    readbacks: DELETE FROM readbacks WHERE id = '{readback}'
+read-backs      added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    readbacks: COPY readbacks WHERE id = '{readback}' SET id = '{nobody}', detail_sealed = '{readback_of_nobody}'
+
+## Handovers: that a signature was made on a device in the hands of the witness
+handovers       changed  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET handed_over = false WHERE id = '{signature}'
+handovers       missing  finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET handed_over = NULL WHERE id = '{signature}'
+handovers       added    finds   1     1       1     refused  refused  silent  The statement {locked} is not what
+    signatures: UPDATE signatures SET handed_over = true WHERE statement_id = '{locked}' AND signer_role = 'officer'
+
+## The original: what the item says about it, the row of the file, and the file itself. A file that is not what its own row says is
+## never handed out, so there is no pack: making one fails, and so does playing or downloading the original.
+originals       changed  finds   1     1       1     refused  -        named   The original file is not the one that the audit log names.
+    items: UPDATE items SET sha256 = repeat('0', 64) WHERE id = '{item}'
+originals       changed  finds   none  -       -     refused  -        silent  The original file is not the one that the record of the item names.
+    blobs, jobs, audit_log, audit_marks, audit_checkpoints: UPDATE blobs SET sha256 = repeat('0', 64) WHERE id = '{original}'
+originals       changed  finds   1     0       0     refused  -        silent  The item is not in the case that the audit log names.
+    items: UPDATE items SET workspace_id = '{case}' WHERE id = '{item}'
+originals       missing  finds   none  -       -     refused  -        silent  The original file is not the one that the record of the item names.
+    blobs, jobs, audit_log, audit_marks, audit_checkpoints: DELETE FROM blobs WHERE id = '{original}'
+originals       added    silent  0     0       0     made     -        silent
+    blobs, jobs, audit_log, audit_marks, audit_checkpoints: COPY blobs WHERE id = '{original}' SET id = '{nobody}'
+originals       changed  silent  none  -       -     made     -        silent
+    DISK change
+originals       missing  silent  none  -       -     made     -        silent
+    DISK remove
+originals       added    silent  0     0       0     made     -        silent
+    DISK add
+
+## Disposals, of another item that was destroyed. A pack of it cannot be made any more.
+disposals       changed  finds   -     -       -     -        refused  named   
+    disposals: UPDATE disposals SET certificate = replace(certificate, 'keeping time is over', 'the file was damaged')
+disposals       changed  finds   -     -       -     -        refused  silent
+    items: UPDATE items SET created_at = created_at - interval '1 day' WHERE id = '{disposed}'
+disposals       missing  finds   -     -       -     -        refused  named   
+    disposals: DELETE FROM disposals WHERE item_id = '{disposed}'
+disposals       added    silent  0     0       0     made     -        named
+    disposals: COPY disposals WHERE item_id = '{disposed}' SET item_id = '{item}'
+
+## Packs that were made before. The report lists them, by who asked for them.
+packs           changed  silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: UPDATE jobs SET requested_by = '{viewer}' WHERE status = 'done' AND params->>'format' = 'evidence_pack'
+packs           changed  silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: UPDATE jobs SET finished_at = finished_at - interval '2 minutes' WHERE status = 'done' AND params->>'format' = 'evidence_pack'
+packs           missing  silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: DELETE FROM jobs WHERE status = 'done' AND params->>'format' = 'evidence_pack'
+packs           added    silent  0     0       0     made     -        named
+    jobs, audit_log, audit_marks, audit_checkpoints: COPY jobs WHERE status = 'done' AND params->>'format' = 'evidence_pack' LIMIT 1 SET id = '{nobody}'
+
+## Speakers
+speakers        changed  finds   1     1       1     refused  -        silent  The record of the speakers is not what
+    speakers: UPDATE speakers SET role = 'witness' WHERE item_id = '{item}' AND label = 'Speaker 1'
+speakers        missing  finds   1     1       1     refused  -        silent  The record of the speakers is not what
+    speakers: DELETE FROM speakers WHERE item_id = '{item}' AND label = 'Speaker 1'
+speakers        added    finds   1     1       1     refused  -        silent  The record of the speakers is not what
+    speakers: COPY speakers WHERE item_id = '{item}' AND label = 'Speaker 1' SET label = 'Speaker 9', name_sealed = NULL
+
+## Translations are not in a pack. Their own paper is held against the log; one that is missing cannot be printed, and nothing
+## else says that it was there but the log.
+translations    changed  silent  0     0       0     made     refused  silent
+    rendition_segments: UPDATE rendition_segments SET machine_sealed = '{line_changed}' WHERE rendition_id = '{translation}' AND segment_id = '{segment}'
+translations    missing  silent  0     0       0     made     gone     silent
+    renditions, rendition_segments: DELETE FROM rendition_segments WHERE rendition_id = '{translation}'; DELETE FROM renditions WHERE id = '{translation}'
+translations    added    silent  0     0       0     made     refused  silent
+    renditions: COPY renditions WHERE id = '{translation}' SET id = '{nobody}'
+
+## Templates. A statement holds a copy of its form from the day it was begun, which is part of its record. The forms themselves
+## are not in the log word by word, so nothing notices a changed one: the next statement begins with it, and people read it.
+templates       changed  silent  0     0       0     made     -        silent
+    templates: UPDATE templates SET closing = 'Something else.' WHERE id = '{template}'
+templates       missing  silent  0     0       0     made     -        silent
+    templates: DELETE FROM templates WHERE id = '{template}'
+templates       added    silent  0     0       0     made     -        silent
+    templates: COPY templates WHERE id = '{template}' SET id = '{nobody}'
+
+## People. Records and log name them by their ids, because a name may change. The name beside an id is the one of the day, and
+## nothing notices when it was changed past Echoes. The same holds when the whole row is gone: the ids stay, a name is missing.
+people          changed  silent  0     0       0     made     -        silent
+    users: UPDATE users SET display_name = 'Somebody Else' WHERE id = '{second}'
+people          missing  silent  0     0       0     made     -        silent
+    users: DELETE FROM users WHERE id = '{second}'
+people          added    silent  0     0       0     made     -        silent
+    users: COPY users WHERE id = '{second}' SET id = '{nobody}', email = 'nobody@echoes.test', display_name = 'Nobody'
+
+## Custody: the entries of the audit log. The last line is the limit of any log on the same machine: whoever owns the database
+## can add an entry as Echoes would, with all hashes. What is signed already cannot be changed that way, and an entry about a
+## record has to agree with the record.
+custody         changed  log     1     1       1     warns    -        warns
+    audit_log, audit_marks, audit_checkpoints, jobs: UPDATE audit_log SET detail = replace(detail, 'a name is wrong', 'nothing at all') WHERE action = 'item.reopened'
+custody         missing  log     1     1       1     refused  -        warns
+    audit_log, audit_marks, audit_checkpoints, jobs: DELETE FROM audit_log WHERE action = 'item.reopened'
+custody         added    log     1     1       1     refused  -        named
+    audit_log, audit_marks, audit_checkpoints, jobs: COPY audit_log WHERE action = 'item.reopened' SET seq = (SELECT max(seq) + 1 FROM audit_log a WHERE a.chain = one.chain)
+custody         added    silent  0     0       0     made     -        silent
+    audit_log, audit_marks, audit_checkpoints, jobs: APPEND item.viewed

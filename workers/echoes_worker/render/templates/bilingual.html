@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "macros.html" import facts %}
+{% block style %}
+.pair th { width: 50%; }
+.pair td { padding-right: 6mm; }
+.pair td + td, .pair th + th { padding-left: 6mm; padding-right: 0; border-left: 0.4pt solid var(--rule); }
+.pagemark td { background: var(--wash); font-size: 8pt; font-weight: 600; color: var(--quiet); padding: 1mm 2mm; break-after: avoid; }
+.pageof { background: var(--wash); font-size: 8pt; font-weight: 600; color: var(--quiet); padding: 1mm 2mm; break-after: avoid; }
+.pair thead td { font-weight: 600; border-bottom: 0.8pt solid var(--rule); }
+.cells { display: table; table-layout: fixed; width: 100%; }
+.cells div { display: table-cell; padding-right: 2mm; overflow-wrap: anywhere; }
+{% endblock %}
+{% macro shown(r) %}<tr><td class="say"{% if r.language %} lang="{{ r.language }}"{% if r.language in ("ar", "ur") %} dir="rtl"{% endif %}{% endif %}>{% if r.cells %}<div class="cells">{% for cell in r.cells[0] %}<div>{{ cell }}</div>{% endfor %}</div>{% else %}{% for part in r.parts %}{% if part.differs %}<span class="differs">{{ part.text }}</span>{% else %}{{ part.text }}{% endif %}{% if part.alt %} <span class="alt">{{ part.alt }}</span>{% endif %}{% endfor %}{% endif %}{% for mark in r.marks %} <span class="tag">{{ mark }}</span>{% endfor %}</td><td class="say" lang="{{ language_code }}"{% if language_code in ("ar", "ur") %} dir="rtl"{% endif %}>{% if r.cells %}<div class="cells">{% for cell in r.cells[1] %}<div>{{ cell }}</div>{% endfor %}</div>{% elif r.translation %}{{ r.translation }}{% else %}<span class="small" lang="{{ lang }}">{{ t("not_translated") }}</span>{% endif %}{% if r.edited_translation %} <span class="tag">{{ t("edited") }}</span>{% endif %}{% if r.older_translation %} <span class="tag">{{ t("older") }}</span>{% endif %}{% if r.numbers_translation %} <span class="tag">{{ t("numbers") }}</span>{% endif %}</td></tr>{% endmacro %}
+{% macro page(r) %}{% if r.mark %}<tr class="pagemark"><td colspan="2">{{ t("page_of") }} {{ r.mark }}</td></tr>{% endif %}{% endmacro %}
+{% block body %}
+<h1>{{ item.title or t("bilingual") }}</h1>
+<p class="lead">{{ heading }}</p>
+{{ facts(rows) }}
+{% if alerts %}<h2>{{ t("warnings") }}</h2>
+<div class="note warn">{% for w in alerts %}<p class="alert">{{ w.text }} <span class="small">{{ w.answer }}</span></p>{% endfor %}</div>{% endif %}
+<p class="note">{{ notice }}</p>
+<div style="height:6mm"></div>
+{% for part in sections %}{% if part.head and part.head.mark %}<div class="pageof">{{ t("page_of") }} {{ part.head.mark }}</div>{% endif %}<table class="grid fixed pair"><thead><tr><th scope="col">{{ t("original_text") }}</th><th scope="col">{{ language }}</th></tr>{% if part.head %}{{ shown(part.head) }}{% endif %}</thead>
+<tbody>{% for r in part.pairs %}{{ page(r) }}{{ shown(r) }}
+{% endfor %}</tbody></table>
+{% endfor %}{% if legend %}<p class="small" style="margin-top:5mm">{% for mark, meaning in legend %}<span class="tag">{{ mark }}</span> {{ meaning }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+{% endblock %}

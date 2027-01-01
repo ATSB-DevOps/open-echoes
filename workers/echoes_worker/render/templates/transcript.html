@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% from "macros.html" import facts %}
+{% block style %}
+.c-time { width: 23mm; } .c-who { width: 30mm; } .c-place { width: 34mm; }
+.who { font-weight: 600; font-size: 9pt; } .who .tag { font-weight: 400; }
+.alert { margin: 0; } .alert + .alert { margin-top: 1.5mm; }
+.points { padding-left: 6mm; } .points li { margin-bottom: 3mm; }
+.cites { display: block; font-size: 8pt; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.gap td { background: #fdf3e7; color: #7a3e07; font-size: 8.5pt; font-weight: 600; } .gap .when { color: #7a3e07; }
+{% endblock %}
+{% block body %}
+<h1>{{ item.title }}</h1>
+<p class="lead">{{ heading }}</p>
+{{ facts(rows) }}
+{% if alerts %}<h2>{{ t("warnings") }}</h2>
+<div class="note warn">{% for w in alerts %}<p class="alert">{{ w.text }} <span class="small">{{ w.answer }}</span></p>{% endfor %}</div>{% endif %}
+{% if capture.rows() %}<h2>{{ capture.title }}</h2><p class="small">{{ capture.lead }}</p>{{ facts(capture.rows()) }}{% endif %}
+{% if speakers %}<h2>{{ t("speakers") }}</h2>{{ facts(speakers) }}{% endif %}
+{% if points is not none %}
+<h2>{{ heading }}</h2>
+<p class="{{ 'note warn' if warned else 'small' }}">{{ notice }}</p>
+<ol class="points">{% for p in points %}<li>{{ p.text }}<span class="cites">{{ p.where }}</span></li>{% endfor %}</ol>
+{% elif entities is not none %}
+<h2>{{ heading }}</h2>
+<p class="{{ 'note warn' if warned else 'small' }}">{{ notice }}</p>
+<table class="grid fixed"><thead><tr><th scope="col" style="width:30mm">{{ t("type") }}</th><th scope="col">{{ t("fact") }}</th><th scope="col" style="width:46mm">{{ t("where") }}</th></tr></thead>
+<tbody>{% for e in entities %}<tr><td>{{ e.type }}</td><td class="say">{{ e.text }}</td><td class="when" style="white-space:normal">{{ e.where }}</td></tr>{% endfor %}</tbody></table>
+{% if gaps %}<h2>{{ t("gaps") }}</h2>
+<table class="grid fixed"><thead><tr><th scope="col">{{ t("gaps") }}</th><th scope="col">{{ t("why") }}</th></tr></thead>
+<tbody>{% for g in gaps %}<tr><td class="say">{{ g.question }}</td><td class="say">{{ g.why }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% else %}
+<h2>{{ heading }}</h2>
+{% if notice %}<p class="{{ 'note warn' if warned else 'small' }}">{{ notice }}</p>{% endif %}
+<table class="grid fixed">
+<thead><tr><th scope="col" class="{{ 'c-time' if timed else 'c-place' }}">{{ t("time") if timed else t("place") }}</th>{% if spoken %}<th scope="col" class="c-who">{{ t("speaker") }}</th>{% endif %}<th scope="col">{{ t("source") if translation else t("text") }}</th>{% if translation %}<th scope="col">{{ t("translation") }}: {{ language }}</th>{% endif %}</tr></thead>
+<tbody>
+{% for s in segments %}{% if s.gap is defined %}<tr class="gap"><td class="when">{{ s.where }}</td><td colspan="{{ 1 + (1 if spoken else 0) + (1 if translation else 0) }}">{{ s.gap }}</td></tr>
+{% else %}<tr><td class="when"{% if not timed %} style="white-space:normal"{% endif %}>{{ s.where }}{% if s.rough %}&thinsp;≈{% endif %}</td>{% if spoken %}<td class="who">{{ s.speaker }}{% for mark in s.who_marks %}<br><span class="tag">{{ mark }}</span>{% endfor %}</td>{% endif %}<td class="say"{% if s.language %} lang="{{ s.language }}"{% if s.language in ("ar", "ur") %} dir="rtl"{% endif %}{% endif %}>{% for part in s.parts %}{% if part.differs %}<span class="differs">{{ part.text }}</span>{% else %}{{ part.text }}{% endif %}{% if part.alt %} <span class="alt">{{ part.alt }}</span>{% endif %}{% endfor %}{% for mark in s.marks %} <span class="tag">{{ mark }}</span>{% endfor %}</td>{% if translation %}<td class="say" lang="{{ language_code }}"{% if language_code in ("ar", "ur") %} dir="rtl"{% endif %}>{% if s.translation %}{{ s.translation }}{% else %}<span class="small">{{ t("not_translated") }}</span>{% endif %}{% for mark in s.translation_marks %} <span class="tag">{{ mark }}</span>{% endfor %}</td>{% endif %}</tr>
+{% endif %}{% endfor %}</tbody></table>
+{% if legend %}<p class="small" style="margin-top:5mm">{% for mark, meaning in legend %}<span{% if mark != "≈" %} class="tag"{% endif %}>{{ mark }}</span> {{ meaning }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+{% endif %}
+{% endblock %}

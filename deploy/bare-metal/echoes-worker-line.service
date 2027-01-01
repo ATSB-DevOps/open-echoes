@@ -1,0 +1,14 @@
+[Unit]
+Description=Carries the Echoes worker's requests to the Echoes API
+Requires=echoes-worker-line.socket
+After=echoes-worker-line.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:8401
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+CapabilityBoundingSet=

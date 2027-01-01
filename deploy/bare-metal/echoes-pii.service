@@ -1,0 +1,18 @@
+[Unit]
+Description=Echoes private text finder
+[Service]
+WorkingDirectory=/opt/echoes/pii
+ExecStart=/opt/echoes/pii/.venv/bin/python server.py
+DynamicUser=yes
+LoadCredential=pii_secret:/etc/echoes/secrets/pii_secret
+Environment=ECHOES_PII_SECRET_FILE=%d/pii_secret OMP_NUM_THREADS=4 PII_MODEL=/opt/echoes/model PYTHONDONTWRITEBYTECODE=1
+ProtectSystem=strict
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=4G
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

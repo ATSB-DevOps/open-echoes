@@ -1,0 +1,468 @@
+#!/usr/bin/env python3
+"""Sends a folder to Echoes, in batches of up to 1,000 files.
+
+It may be interrupted and started again with the same command at any time: what has arrived is not sent again. For that it keeps
+a file with the names of what it announced, outside the folder; see --state. The next run also sends what is new in the folder: a
+file of which the name, the size or the time has changed since.
+
+The key of a service account with the scopes items:read and items:write comes from ECHOES_API_KEY or from a file. The account must
+be an operator of the workspace. Needs Python 3.11 or newer and nothing else.
+
+Ends with 0 when every file was sent, 1 when something could not be read or sent, a batch is stopped in Echoes or Echoes takes no
+more batches for now, 2 when it could not go on, 3 when the state file belongs to another folder, server, workspace or
+classification (nothing is sent then), 130 when it was interrupted.
+"""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import http.client
+import json
+import os
+import random
+import ssl
+import stat
+import sys
+import threading
+import time
+import urllib.parse
+import uuid
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+FILES = 1000
+PARALLEL = 4  # Echoes allows five unfinished uploads for each account
+PATIENCE = 900.0  # seconds without any answer that helps, after which it gives up
+# As Echoes calls them, and as people do.
+LEVELS = {"public": "public", "internal": "internal", "confidential": "confidential", "restricted": "highly-confidential"}
+ELSE = "Nothing was sent. Leave --state out, then each folder, server and workspace has a file of its own, or name another file."
+
+
+class Refused(Exception):
+    """Echoes said no, and asking again would not change it."""
+
+    def __init__(self, status: int, error: dict):
+        super().__init__(error.get("message") or f"The server answered {status}.")
+        self.status, self.code, self.file = status, error.get("code") or "", error.get("file")
+
+
+class Stop(Exception):
+    """It cannot go on."""
+
+
+class Foreign(Stop):
+    """The state file belongs to something else than what was asked for."""
+
+
+class Server:
+    def __init__(self, url: str, key: str, ca: str | None):
+        at = urllib.parse.urlsplit(url)
+        local = at.hostname in ("localhost", "127.0.0.1", "::1")
+        if not at.hostname or not (at.scheme == "https" or (at.scheme == "http" and local)):
+            raise Stop("--server must begin with https://, because the key is sent there.")
+        if at.path.strip("/") or at.query:
+            raise Stop("--server is only the address, such as https://echoes.example.org")
+        self.tls = ssl.create_default_context(cafile=ca) if at.scheme == "https" else None
+        self.host, self.port, self.key = at.hostname, at.port, key
+        host = f"[{self.host}]" if ":" in self.host else self.host
+        self.address = f"{at.scheme}://{host}:{self.port or (443 if self.tls else 80)}"
+        self.mine = threading.local()
+        self.ended = threading.Event()
+
+    def _once(self, method: str, path: str, body: bytes | None, headers: dict) -> tuple[int, dict, bytes]:
+        line = getattr(self.mine, "line", None)
+        if line is None:
+            if self.tls:
+                line = http.client.HTTPSConnection(self.host, self.port, timeout=120, context=self.tls)
+            else:
+                line = http.client.HTTPConnection(self.host, self.port, timeout=120)
+            self.mine.line = line
+        try:
+            line.request(method, "/api/v1" + path, body, headers)
+            answer = line.getresponse()
+            return answer.status, dict(answer.headers), answer.read()
+        except BaseException:
+            line.close()
+            self.mine.line = None
+            raise
+
+    def call(self, method: str, path: str, value: object = None, part: bytes | None = None) -> dict:
+        """One request, again and again while the server is only not ready. Every request here may be repeated."""
+        headers = {"Authorization": f"Bearer {self.key}", "User-Agent": "echoes-import"}
+        body = part
+        if part is not None:
+            headers |= {"X-Part-Sha256": hashlib.sha256(part).hexdigest(), "Content-Type": "application/octet-stream"}
+        elif value is not None:
+            body = json.dumps(value).encode()
+            headers["Content-Type"] = "application/json"
+        began, tries = time.monotonic(), 0
+        while True:
+            if self.ended.is_set():
+                raise Stop("Interrupted.")
+            wait = min(30.0, 2.0**tries) * random.uniform(0.7, 1.3)  # noqa: S311
+            try:
+                status, answered, data = self._once(method, path, body, headers)
+            except ssl.SSLCertVerificationError as e:
+                raise Stop(f"The certificate of the server is not trusted ({e.verify_message}). See --ca-file.") from None
+            except (OSError, http.client.HTTPException) as e:
+                problem = f"No connection ({type(e).__name__})."
+            else:
+                try:
+                    given = json.loads(data) if data else {}
+                except ValueError:
+                    given = {}
+                if status < 300:
+                    if not isinstance(given, dict) or not given:
+                        raise Stop("This is not the address of an Echoes server.")
+                    return given
+                if 300 <= status < 400:
+                    raise Stop("The server sends us elsewhere. Give the address that people type, exactly.")
+                error = given.get("error") if isinstance(given, dict) else None
+                refused = Refused(status, error if isinstance(error, dict) else {})
+                again = status in (429, 502, 503, 504) or status >= 500 or refused.code == "too_many_uploads"
+                if refused.code == "storage_full" or not again:
+                    raise refused
+                problem = str(refused)
+                asked = answered.get("Retry-After") or answered.get("retry-after") or ""
+                if asked.isdigit():
+                    wait = max(wait, int(asked) + random.uniform(0, 2))  # noqa: S311
+            tries += 1
+            if time.monotonic() - began + wait > PATIENCE:
+                raise Stop(f"{problem} Start the same command again later.")
+            self.ended.wait(wait)
+
+
+class Kept:
+    """What was announced, in a file that is always whole."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.lock = os.open(path.with_name(path.name + ".lock"), os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Stop("The same folder is being sent already.") from None
+        was = json.loads(path.read_text("utf-8")) if path.exists() else {}
+        self.batches: list[dict] = was.get("batches", [])
+        self.of: dict[str, str] | None = was.get("of")  # what it belongs to; the files of 0.3.0 do not say it
+
+    def save(self) -> None:
+        new = self.path.with_name(self.path.name + ".new")
+        with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            json.dump({"of": self.of, "batches": self.batches}, f, ensure_ascii=True)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(new, self.path)
+
+
+def look(folder: Path, unread: Callable[[OSError], None]) -> dict[str, tuple[int, int]]:
+    """Every file below the folder: its path in it, size and time. Hidden ones and links are left out. `unread` gets errors."""
+    found = {}
+    for at, folders, files in os.walk(folder, onerror=unread):
+        folders[:] = sorted(d for d in folders if not d.startswith("."))
+        for name in sorted(files):
+            if name.startswith("."):
+                continue
+            path = os.path.join(at, name)
+            try:
+                s = os.stat(path, follow_symlinks=False)
+            except OSError as e:
+                unread(e)
+                continue
+            if stat.S_ISREG(s.st_mode):
+                found[os.path.relpath(path, folder)] = (s.st_size, s.st_mtime_ns)
+    return found
+
+
+def shown(path: str) -> str:
+    """File names may hold anything, also what a terminal would obey."""
+    return "".join(c if c.isprintable() else "?" for c in path)
+
+
+class Import:
+    def __init__(self, server: Server, folder: Path, kept: Kept, common: dict):
+        self.server, self.folder, self.kept, self.common = server, folder, kept, common
+        self.problems: list[str] = []
+        self.paused_batches = 0
+        self.halted: set[str] = set()  # batches that were stopped in Echoes while they were sent
+        self.full = False  # Echoes takes no more batches for now
+        self.sent = self.total = 0
+        self.lock = threading.Lock()
+        self.said = 0.0
+
+    def problem(self, path: str, why: object) -> None:
+        with self.lock:
+            self.problems.append(path)
+            print(f"Not sent: {shown(path)}: {why}", file=sys.stderr)
+
+    def unread(self, e: OSError) -> None:
+        self.problem(os.path.relpath(e.filename, self.folder), f"It cannot be read ({e.strerror}).")
+
+    def check(self) -> None:
+        """Whether the state file is the one of this folder, server and workspace. Its files must not go anywhere else."""
+        mine = {"folder": str(self.folder), "server": self.server.address, "workspace": self.common["workspace_id"]}
+        batches = self.kept.batches
+        if batches and self.kept.of:
+            self.belongs(self.kept.of, mine)
+        elif batches:
+            # Made by 0.3.0. Echoes knows where the batches are; nobody knows the folder.
+            for batch in batches:
+                self.belongs({"workspace": batch["request"]["workspace_id"]}, mine)
+            for batch in batches:
+                if batch["id"]:
+                    try:
+                        found = self.server.call("GET", f"/batches/{batch['id']}")
+                    except Refused as e:
+                        if e.status != 404:
+                            raise
+                        raise Foreign(
+                            f"The state file {shown(str(self.kept.path))} names a batch that this account does not find on"
+                            f" {mine['server']}. It belongs to another server or account, or the case is gone. {ELSE}"
+                        ) from None
+                    self.belongs({"workspace": found["workspace_id"]}, mine)
+        level = LEVELS[self.common["classification"]]
+        others = [b for b in batches if LEVELS[b["request"]["classification"]] != level]
+        for batch in others:
+            if batch.get("arrived"):
+                continue
+            if not batch["id"] or self.open_ones(self.server.call("GET", f"/batches/{batch['id']}")):
+                was = LEVELS[batch["request"]["classification"]]
+                raise Foreign(
+                    f"{shown(batch['request']['name'])} was announced as {was}, and not all of its files have arrived and"
+                    f" been checked. Nothing was sent. Start this with --classification {was} until they have."
+                    f" New files can then be {level}."
+                )
+        if others:
+            print(f"What was announced before keeps its classification. {level} is only for new files.", file=sys.stderr)
+        if batches and not self.kept.of:
+            print(
+                "The state file is from version 0.3.0 and does not say its folder."
+                f" From now on it belongs to {shown(mine['folder'])}.",
+                file=sys.stderr,
+            )
+        self.kept.of = mine
+
+    def belongs(self, there: dict[str, str], mine: dict[str, str]) -> None:
+        if wrong := [k for k in there if there[k] != mine[k]]:
+            was, now = (", ".join(f"{k} {shown(x[k])}" for k in wrong) for x in (there, mine))
+            raise Foreign(f"The state file {shown(str(self.kept.path))} belongs to {was}, and not to {now}. {ELSE}")
+
+    @staticmethod
+    def open_ones(now: dict) -> int:
+        """Files that Echoes does not have yet, or has not checked and begun to read."""
+        return now["send_again"] + sum(now["counts"][s] for s in ("missing", "received", "stopped"))
+
+    def announce(self, batch: dict) -> None:
+        """Makes the batch, or finds the one that an earlier run made. What Echoes does not take is left out."""
+        while batch["files"]:
+            files = [
+                {"filename": Path(p).name, "size": f["size"], "reference": p[-200:].strip() or None}
+                for f in batch["files"]
+                for p in [f["path"].encode("utf-8", "replace").decode()]
+            ]
+            try:
+                made = self.server.call("POST", "/batches", {**batch["request"], "reference": batch["reference"], "files": files})
+            except Refused as e:
+                if e.code == "too_many_batches":
+                    self.full = True  # it stays in our list, and the next run announces it
+                    return
+                if not e.file:
+                    self.kept.batches.remove(batch)  # there is none, and the next run may ask otherwise
+                    self.kept.save()
+                    raise
+                bad = batch["files"][e.file - 1]
+                same = Path(bad["path"]).suffix.lower()
+                out = [
+                    f
+                    for f in batch["files"]
+                    if f is bad or (e.code == "unsupported_type" and Path(f["path"]).suffix.lower() == same)
+                ]
+                for f in out:
+                    self.problem(f["path"], str(e).split(": ", 1)[-1])
+                batch["files"] = [f for f in batch["files"] if f not in out]
+                self.kept.save()
+                continue
+            batch["id"] = made["id"]
+            break
+        if not batch["files"]:
+            self.kept.batches.remove(batch)
+        self.kept.save()
+
+    def paused(self, batch: dict, now: dict) -> bool:
+        """Whether somebody has stopped the batch in Echoes. It then takes no files until somebody lets it carry on."""
+        if not now["stopped_at"] and batch["id"] not in self.halted:
+            return False
+        with self.lock:
+            self.paused_batches += 1
+            print(
+                f"Stopped in Echoes: {shown(batch['request']['name'])}. Let it carry on there, then start this again.",
+                file=sys.stderr,
+            )
+        return True
+
+    def wanted(self, batch: dict) -> list[tuple[str, dict]]:
+        """The files of the batch that have not arrived whole, in the order of the list."""
+        found = []
+        for state in ("missing", "failed"):
+            cursor = ""
+            while cursor is not None:
+                page = self.server.call("GET", f"/batches/{batch['id']}/files?state={state}&limit=1000{cursor}")
+                found += [(f["id"], batch["files"][f["n"] - 1]) for f in page["items"] if state == "missing" or f["send_again"]]
+                cursor = f"&cursor={urllib.parse.quote(page['next'])}" if page.get("next") else None
+        return found
+
+    def send(self, batch: dict, file: str, f: dict) -> None:
+        if self.server.ended.is_set() or batch["id"] in self.halted:
+            return
+        path = self.folder / f["path"]
+        changed = "It has changed since it was announced. The new one goes into a batch of its own."
+        try:
+            with open(path, "rb") as source:
+
+                def same() -> bool:
+                    s = os.fstat(source.fileno())
+                    return (s.st_size, s.st_mtime_ns) == (f["size"], f["time"])
+
+                if not same():
+                    return self.problem(f["path"], changed)
+                whole = hashlib.file_digest(source, "sha256").hexdigest()
+                if not same():
+                    return self.problem(f["path"], changed)
+                upload = self.server.call("POST", f"/batches/{batch['id']}/files/{file}/upload", {"sha256": whole})
+                size = upload.get("part_size") or 1
+                received = set(upload.get("received") or [])
+                n = 0
+                while upload["state"] != "complete":
+                    if n * size >= f["size"]:
+                        raise Stop("The server says that parts are missing which it has. Start the same command again.")
+                    if n not in received:
+                        source.seek(n * size)
+                        part = source.read(size)
+                        if not same():
+                            return self.problem(f["path"], changed)
+                        upload = self.server.call("PUT", f"/uploads/{upload['id']}/parts/{n}", part=part)
+                    n += 1
+        except OSError as e:
+            return self.problem(f["path"], e.strerror)
+        except Refused as e:
+            if e.code == "batch_stopped":
+                self.halted.add(batch["id"])
+                return
+            if e.status in (401, 403) or e.code == "storage_full":
+                raise
+            return self.problem(f["path"], e)
+        with self.lock:
+            self.sent += 1
+            if time.monotonic() - self.said > 5 or self.sent == self.total:
+                self.said = time.monotonic()
+                print(f"{self.sent} of {self.total} sent", file=sys.stderr)
+        return None
+
+    def run(self, name: str) -> None:
+        self.check()
+        here = look(self.folder, self.unread)
+        known = {(f["path"], f["size"], f["time"]) for b in self.kept.batches for f in b["files"]}
+        new = [{"path": p, "size": s, "time": t} for p, (s, t) in here.items() if (p, s, t) not in known]
+        for f in [f for f in new if not f["size"]]:
+            new.remove(f)
+            self.problem(f["path"], "It is empty.")
+        lists = [new[i : i + FILES] for i in range(0, len(new), FILES)]
+        for n, files in enumerate(lists, 1):
+            title = name if len(lists) == 1 else f"{name} ({n} of {len(lists)})"
+            self.kept.batches.append(
+                {"id": None, "reference": str(uuid.uuid4()), "request": {**self.common, "name": title}, "files": files}
+            )
+        # Written down before Echoes hears of it, so that a lost answer never makes a second batch.
+        self.kept.save()
+        # What is announced goes first: only a batch that is finished makes room for another one.
+        for batch in sorted(self.kept.batches, key=lambda b: b["id"] is None):
+            if not batch["id"]:
+                self.announce(batch)
+            if self.full:
+                left = sum(len(b["files"]) for b in self.kept.batches if not b["id"])
+                print(
+                    f"Echoes takes no more batches until some are finished. {left} files wait. Start this again later.",
+                    file=sys.stderr,
+                )
+                break
+            if batch["id"] and not batch.get("arrived"):
+                self.deliver(batch)
+
+    def deliver(self, batch: dict) -> None:
+        if self.paused(batch, self.server.call("GET", f"/batches/{batch['id']}")):
+            return
+        wanted = self.wanted(batch)
+        self.total += len(wanted)
+        pool = ThreadPoolExecutor(PARALLEL)
+        try:
+            for done in [pool.submit(self.send, batch, *w) for w in wanted]:
+                done.result()
+        except BaseException:
+            self.server.ended.set()
+            raise
+        finally:
+            pool.shutdown(cancel_futures=True)
+        # Only Echoes knows what has arrived. Until it has checked and begun to read all of it, the next run asks again.
+        now = self.server.call("GET", f"/batches/{batch['id']}")
+        if not self.paused(batch, now) and not self.open_ones(now):
+            batch["arrived"] = True
+            self.kept.save()
+
+
+def main() -> int:
+    words, epilog = __doc__.split("\n\n", 1)
+    p = argparse.ArgumentParser(
+        prog="echoes-import", description=words, epilog=epilog, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    p.add_argument("folder", type=Path)
+    p.add_argument("--server", required=True, help="address that people type, such as https://echoes.example.org")
+    p.add_argument("--workspace", required=True, type=uuid.UUID, help="id of the workspace, from its address in the browser")
+    p.add_argument("--classification", required=True, choices=tuple(LEVELS.values()), help="for all files that are new")
+    p.add_argument("--name", help="name of the batch; without it the name of the folder")
+    p.add_argument(
+        "--language", action="append", default=[], help="language that is spoken, such as ms or en; may be given several times"
+    )
+    p.add_argument("--key-file", type=Path, help="file that holds the service key; without it ECHOES_API_KEY is used")
+    p.add_argument("--ca-file", help="certificate to trust, when the server made its own")
+    p.add_argument(
+        "--state", type=Path, help="where to remember what was announced; without it a file below ~/.local/state/echoes-import"
+    )
+    a = p.parse_args()
+    try:
+        folder = a.folder.resolve(strict=True)
+        if not folder.is_dir():
+            raise Stop("That is not a folder.")
+        key = (a.key_file.read_text("utf-8") if a.key_file else os.environ.get("ECHOES_API_KEY", "")).strip()
+        if not key or not key.isascii() or not key.isprintable():
+            raise Stop("There is no service key. Set ECHOES_API_KEY, or give --key-file.")
+        base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "echoes-import"
+        own = hashlib.sha256(json.dumps([str(folder), a.server.rstrip("/"), str(a.workspace)]).encode()).hexdigest()[:16]
+        state = (a.state or base / f"{own}.json").absolute()
+        if state.resolve().is_relative_to(folder):
+            raise Stop("--state must be outside the folder.")
+        common = {
+            "workspace_id": str(a.workspace),
+            "classification": a.classification.replace("highly-confidential", "restricted"),
+            "language_hints": a.language,
+        }
+        run = Import(Server(a.server, key, a.ca_file), folder, Kept(state), common)
+        run.run((a.name or folder.name or "Import")[:180])
+    except (Stop, Refused) as e:
+        print(f"Stopped: {e}", file=sys.stderr)
+        return 3 if isinstance(e, Foreign) else 2
+    except OSError as e:
+        print(f"Stopped: {e.strerror}: {e.filename}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("Interrupted. Start the same command again to go on.", file=sys.stderr)
+        return 130
+    print(f"{run.sent} files sent now, {len(run.problems)} not sent.", file=sys.stderr)
+    return 1 if run.problems or run.paused_batches or run.full else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

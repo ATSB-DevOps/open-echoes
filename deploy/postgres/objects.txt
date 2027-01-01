@@ -1,0 +1,1414 @@
+column public._sqlx_migrations.checksum bytea not null
+column public._sqlx_migrations.description text not null
+column public._sqlx_migrations.execution_time bigint not null
+column public._sqlx_migrations.installed_on timestamp with time zone not null
+column public._sqlx_migrations.success boolean not null
+column public._sqlx_migrations.version bigint not null
+column public.access_offers.closed_at timestamp with time zone
+column public.access_offers.department_id uuid not null
+column public.access_offers.email text not null
+column public.access_offers.expires_at timestamp with time zone not null
+column public.access_offers.id uuid not null
+column public.access_offers.offered_at timestamp with time zone not null
+column public.access_offers.offered_by uuid not null
+column public.access_offers.outcome text
+column public.access_offers.role text not null
+column public.access_offers.scope text not null
+column public.access_offers.waits_since timestamp with time zone
+column public.access_offers.workspace_id uuid
+column public.access_suspensions.department_id uuid not null
+column public.access_suspensions.id uuid not null
+column public.access_suspensions.reason text not null
+column public.access_suspensions.reset_at timestamp with time zone not null
+column public.access_suspensions.reset_by uuid not null
+column public.access_suspensions.restored_at timestamp with time zone
+column public.access_suspensions.restored_by uuid
+column public.access_suspensions.user_id uuid not null
+column public.admin_proposals.closed_at timestamp with time zone
+column public.admin_proposals.closed_by uuid
+column public.admin_proposals.department_id uuid not null
+column public.admin_proposals.id uuid not null
+column public.admin_proposals.objection text
+column public.admin_proposals.outcome text
+column public.admin_proposals.proposed_at timestamp with time zone not null
+column public.admin_proposals.proposed_by uuid not null
+column public.admin_proposals.reason text not null
+column public.admin_proposals.takes_effect_at timestamp with time zone
+column public.admin_proposals.user_id uuid not null
+column public.alerts.acknowledged_at timestamp with time zone
+column public.alerts.acknowledged_by uuid
+column public.alerts.dedupe text not null
+column public.alerts.department_id uuid
+column public.alerts.id uuid not null
+column public.alerts.kind text not null
+column public.alerts.message text not null
+column public.alerts.note text
+column public.alerts.raised_at timestamp with time zone not null
+column public.alerts.resolved_at timestamp with time zone
+column public.alerts.severity text not null
+column public.audit_checkpoints.at_ms bigint not null
+column public.audit_checkpoints.chain uuid not null
+column public.audit_checkpoints.department_id uuid
+column public.audit_checkpoints.entries bigint
+column public.audit_checkpoints.entry_hash text not null
+column public.audit_checkpoints.id uuid not null
+column public.audit_checkpoints.key_fingerprint text not null
+column public.audit_checkpoints.number bigint
+column public.audit_checkpoints.prev_hash text
+column public.audit_checkpoints.seq bigint not null
+column public.audit_checkpoints.signature text not null
+column public.audit_log.action text not null
+column public.audit_log.actor text not null
+column public.audit_log.at_ms bigint not null
+column public.audit_log.body_hash text not null
+column public.audit_log.chain uuid not null
+column public.audit_log.department_id uuid
+column public.audit_log.detail text not null
+column public.audit_log.entry_hash text not null
+column public.audit_log.object_id text
+column public.audit_log.object_type text
+column public.audit_log.prev_hash text not null
+column public.audit_log.request_id text
+column public.audit_log.seq bigint not null
+column public.audit_marks.chain uuid not null
+column public.audit_marks.checkpoints bigint not null
+column public.audit_marks.department_id uuid
+column public.audit_marks.entries bigint not null
+column public.audit_marks.head_hash text not null
+column public.audit_marks.problem text
+column public.auth_tickets.attempts integer not null
+column public.auth_tickets.code_expires_at timestamp with time zone
+column public.auth_tickets.code_hash bytea
+column public.auth_tickets.enrol_sealed bytea
+column public.auth_tickets.expires_at timestamp with time zone not null
+column public.auth_tickets.last_sent_at timestamp with time zone
+column public.auth_tickets.link_groups text[]
+column public.auth_tickets.link_issuer text
+column public.auth_tickets.link_subject text
+column public.auth_tickets.method text not null
+column public.auth_tickets.oidc_issued_at bigint
+column public.auth_tickets.oidc_sid text
+column public.auth_tickets.oidc_subject text
+column public.auth_tickets.purpose text not null
+column public.auth_tickets.session_id uuid
+column public.auth_tickets.sso boolean not null
+column public.auth_tickets.token_hash bytea not null
+column public.auth_tickets.user_id uuid not null
+column public.backup_holds.created_at timestamp with time zone not null
+column public.backup_holds.id uuid not null
+column public.backup_holds.until timestamp with time zone not null
+column public.batch_files.batch_id uuid not null
+column public.batch_files.classification text not null
+column public.batch_files.client_sha256 text
+column public.batch_files.department_id uuid not null
+column public.batch_files.detail_sealed bytea not null
+column public.batch_files.id uuid not null
+column public.batch_files.item_id uuid
+column public.batch_files.kind text not null
+column public.batch_files.language_hints text[] not null
+column public.batch_files.mime text not null
+column public.batch_files.n integer not null
+column public.batch_files.size bigint not null
+column public.batches.created_at timestamp with time zone not null
+column public.batches.created_by uuid not null
+column public.batches.department_id uuid not null
+column public.batches.finished_at timestamp with time zone
+column public.batches.id uuid not null
+column public.batches.key_id uuid
+column public.batches.name_sealed bytea not null
+column public.batches.options jsonb not null
+column public.batches.reference_digest text
+column public.batches.request_digest text not null
+column public.batches.stopped_at timestamp with time zone
+column public.batches.urgent boolean not null
+column public.batches.workspace_id uuid not null
+column public.blob_purges.blob_id uuid not null
+column public.blob_purges.created_at timestamp with time zone not null
+column public.blobs.created_at timestamp with time zone not null
+column public.blobs.deleted_at timestamp with time zone
+column public.blobs.department_id uuid
+column public.blobs.id uuid not null
+column public.blobs.item_id uuid
+column public.blobs.job_id uuid
+column public.blobs.kind text not null
+column public.blobs.mime text not null
+column public.blobs.name_sealed bytea
+column public.blobs.sha256 text not null
+column public.blobs.size bigint not null
+column public.blobs.wrapped_key bytea
+column public.break_glass.department_id uuid not null
+column public.break_glass.ended_at timestamp with time zone
+column public.break_glass.expires_at timestamp with time zone not null
+column public.break_glass.id uuid not null
+column public.break_glass.reason text not null
+column public.break_glass.session_id uuid
+column public.break_glass.started_at timestamp with time zone not null
+column public.break_glass.user_id uuid not null
+column public.capture_reports.created_at timestamp with time zone not null
+column public.capture_reports.department_id uuid not null
+column public.capture_reports.digest text not null
+column public.capture_reports.ended_by_itself boolean not null
+column public.capture_reports.first_part_sha256 text
+column public.capture_reports.id uuid not null
+column public.capture_reports.missing integer not null
+column public.capture_reports.missing_ms bigint not null
+column public.capture_reports.upload_id uuid
+column public.capture_reports.whole_sha256 text
+column public.certifications.certified_at timestamp with time zone not null
+column public.certifications.certified_by uuid not null
+column public.certifications.department_id uuid not null
+column public.certifications.generation integer not null
+column public.certifications.id uuid not null
+column public.certifications.item_id uuid not null
+column public.certifications.note_sealed bytea
+column public.certifications.open_marks integer
+column public.certifications.reopen_reason text
+column public.certifications.reopened_at timestamp with time zone
+column public.certifications.reopened_by uuid
+column public.certifications.self_certified boolean not null
+column public.certifications.transcript_format smallint
+column public.certifications.transcript_sha256 text
+column public.certifications.transcript_version integer not null
+column public.departments.admins_lost_at timestamp with time zone
+column public.departments.admins_lost_by uuid
+column public.departments.created_at timestamp with time zone not null
+column public.departments.id uuid not null
+column public.departments.mask_rules_sealed bytea
+column public.departments.name text not null
+column public.departments.settings jsonb not null
+column public.departments.wrapped_dek bytea not null
+column public.disposals.certificate text not null
+column public.disposals.created_at timestamp with time zone not null
+column public.disposals.department_id uuid not null
+column public.disposals.item_id uuid not null
+column public.disposals.signature text not null
+column public.glossary_terms.classification text not null
+column public.glossary_terms.created_at timestamp with time zone not null
+column public.glossary_terms.created_by uuid
+column public.glossary_terms.department_id uuid not null
+column public.glossary_terms.id uuid not null
+column public.glossary_terms.language text not null
+column public.glossary_terms.note_sealed bytea
+column public.glossary_terms.term_sealed bytea not null
+column public.glossary_terms.translations_sealed bytea not null
+column public.grants.created_at timestamp with time zone not null
+column public.grants.created_by uuid
+column public.grants.department_id uuid
+column public.grants.id uuid not null
+column public.grants.role text not null
+column public.grants.rule_group text
+column public.grants.scope text not null
+column public.grants.source text not null
+column public.grants.user_id uuid not null
+column public.grants.workspace_id uuid
+column public.idempotency_keys.created_at timestamp with time zone not null
+column public.idempotency_keys.key text not null
+column public.idempotency_keys.object_id uuid not null
+column public.idempotency_keys.request_hash text not null
+column public.idempotency_keys.route text not null
+column public.idempotency_keys.user_id uuid not null
+column public.item_acl.department_id uuid not null
+column public.item_acl.item_id uuid not null
+column public.item_acl.user_id uuid not null
+column public.item_masks.author_id uuid
+column public.item_masks.department_id uuid not null
+column public.item_masks.detail_sealed bytea not null
+column public.item_masks.id uuid not null
+column public.item_masks.item_id uuid not null
+column public.item_masks.lookup text not null
+column public.item_masks.made_at timestamp with time zone not null
+column public.item_warnings.acknowledged_at timestamp with time zone
+column public.item_warnings.acknowledged_by uuid
+column public.item_warnings.code text not null
+column public.item_warnings.created_at timestamp with time zone not null
+column public.item_warnings.department_id uuid not null
+column public.item_warnings.id uuid not null
+column public.item_warnings.idx integer not null
+column public.item_warnings.item_id uuid not null
+column public.item_warnings.job_id uuid
+column public.item_warnings.note_sealed bytea
+column public.item_warnings.params jsonb not null
+column public.item_warnings.rendition_id uuid
+column public.item_warnings.serious boolean not null
+column public.items.certified_at timestamp with time zone
+column public.items.certified_by uuid
+column public.items.certify_note_sealed bytea
+column public.items.classification text not null
+column public.items.created_at timestamp with time zone not null
+column public.items.created_by uuid not null
+column public.items.department_id uuid not null
+column public.items.disposed_at timestamp with time zone
+column public.items.duration_ms bigint
+column public.items.error_code text
+column public.items.error_message text
+column public.items.filename_sealed bytea
+column public.items.generation integer not null
+column public.items.id uuid not null
+column public.items.kind text not null
+column public.items.language_hints text[] not null
+column public.items.languages_detected text[] not null
+column public.items.last_edited_by uuid
+column public.items.legal_hold boolean not null
+column public.items.mime text not null
+column public.items.options jsonb not null
+column public.items.original_blob_id uuid not null
+column public.items.playback_blob_id uuid
+column public.items.ready_at timestamp with time zone
+column public.items.restricted boolean not null
+column public.items.retention_until timestamp with time zone
+column public.items.sha256 text not null
+column public.items.size bigint not null
+column public.items.source text not null
+column public.items.speakers_version integer not null
+column public.items.status text not null
+column public.items.text_version integer not null
+column public.items.title_sealed bytea
+column public.items.transcript_version integer not null
+column public.items.url_sealed bytea
+column public.items.waveform_sealed bytea
+column public.items.words_version integer not null
+column public.items.workspace_id uuid not null
+column public.items.wrapped_key bytea
+column public.jobs.attempt integer not null
+column public.jobs.cancel_requested boolean not null
+column public.jobs.class smallint not null
+column public.jobs.created_at timestamp with time zone not null
+column public.jobs.department_id uuid
+column public.jobs.department_or_nil uuid not null
+column public.jobs.error_code text
+column public.jobs.error_message text
+column public.jobs.finished_at timestamp with time zone
+column public.jobs.id uuid not null
+column public.jobs.item_id uuid
+column public.jobs.kind text not null
+column public.jobs.lane uuid not null
+column public.jobs.lease_until timestamp with time zone
+column public.jobs.made_from jsonb
+column public.jobs.params jsonb not null
+column public.jobs.progress real not null
+column public.jobs.provider_until timestamp with time zone
+column public.jobs.requested_by uuid
+column public.jobs.result_blob_id uuid
+column public.jobs.run_after timestamp with time zone not null
+column public.jobs.snapshot jsonb
+column public.jobs.source_version integer
+column public.jobs.stage text
+column public.jobs.started_at timestamp with time zone
+column public.jobs.status text not null
+column public.jobs.target_id uuid
+column public.jobs.token_hash bytea
+column public.jobs.worker_id text
+column public.known_devices.id uuid not null
+column public.known_devices.last_used_at timestamp with time zone not null
+column public.known_devices.token_hash bytea not null
+column public.known_devices.user_id uuid not null
+column public.mail_changes.changed_at timestamp with time zone not null
+column public.mail_changes.changed_by uuid not null
+column public.mail_changes.confirmed_at timestamp with time zone
+column public.mail_changes.confirmed_by uuid
+column public.mail_changes.ended_at timestamp with time zone
+column public.mail_changes.id uuid not null
+column public.mail_outbox.attempts integer not null
+column public.mail_outbox.created_at timestamp with time zone not null
+column public.mail_outbox.error text
+column public.mail_outbox.expires_at timestamp with time zone not null
+column public.mail_outbox.finished_at timestamp with time zone
+column public.mail_outbox.id uuid not null
+column public.mail_outbox.kind text not null
+column public.mail_outbox.next_attempt_at timestamp with time zone not null
+column public.mail_outbox.provider_message_id text
+column public.mail_outbox.sealed bytea
+column public.mail_outbox.status text not null
+column public.mail_outbox.user_id uuid
+column public.model_call_log.attempts integer
+column public.model_call_log.audio_ms bigint
+column public.model_call_log.classification text
+column public.model_call_log.cost_estimated boolean
+column public.model_call_log.cost_usd double precision
+column public.model_call_log.created_at timestamp with time zone
+column public.model_call_log.department_id uuid
+column public.model_call_log.error_code text
+column public.model_call_log.finished_at timestamp with time zone
+column public.model_call_log.host text
+column public.model_call_log.id uuid
+column public.model_call_log.input_sha256 text
+column public.model_call_log.input_tokens bigint
+column public.model_call_log.item_id uuid
+column public.model_call_log.job_id uuid
+column public.model_call_log.latency_ms bigint
+column public.model_call_log.masking jsonb
+column public.model_call_log.model text
+column public.model_call_log.output_sha256 text
+column public.model_call_log.output_tokens bigint
+column public.model_call_log.policy_decision text
+column public.model_call_log.policy_reason text
+column public.model_call_log.prompt_id text
+column public.model_call_log.prompt_sha256 text
+column public.model_call_log.prompt_version text
+column public.model_call_log.provider text
+column public.model_call_log.purpose text
+column public.model_call_log.request_sha256 text
+column public.model_call_log.requested_by uuid
+column public.model_call_log.status text
+column public.model_call_outcomes.attempts integer not null
+column public.model_call_outcomes.call_id uuid not null
+column public.model_call_outcomes.cost_estimated boolean not null
+column public.model_call_outcomes.cost_usd double precision
+column public.model_call_outcomes.created_at timestamp with time zone not null
+column public.model_call_outcomes.department_id uuid
+column public.model_call_outcomes.error_code text
+column public.model_call_outcomes.input_tokens bigint
+column public.model_call_outcomes.latency_ms bigint
+column public.model_call_outcomes.output_sha256 text
+column public.model_call_outcomes.output_tokens bigint
+column public.model_call_outcomes.status text not null
+column public.model_calls.attempts integer not null
+column public.model_calls.audio_ms bigint
+column public.model_calls.classification text
+column public.model_calls.cost_estimated boolean not null
+column public.model_calls.cost_usd double precision
+column public.model_calls.created_at timestamp with time zone not null
+column public.model_calls.department_id uuid
+column public.model_calls.error_code text
+column public.model_calls.host text not null
+column public.model_calls.id uuid not null
+column public.model_calls.input_sha256 text not null
+column public.model_calls.input_tokens bigint
+column public.model_calls.item_id uuid
+column public.model_calls.job_id uuid
+column public.model_calls.latency_ms bigint
+column public.model_calls.masking jsonb
+column public.model_calls.model text not null
+column public.model_calls.output_sha256 text
+column public.model_calls.output_tokens bigint
+column public.model_calls.policy_decision text not null
+column public.model_calls.policy_reason text
+column public.model_calls.prompt_id text
+column public.model_calls.prompt_sha256 text
+column public.model_calls.prompt_version text
+column public.model_calls.provider text not null
+column public.model_calls.purpose text not null
+column public.model_calls.request_sha256 text
+column public.model_calls.requested_by uuid
+column public.model_calls.status text not null
+column public.oidc_flows.binding_hash bytea not null
+column public.oidc_flows.expires_at timestamp with time zone not null
+column public.oidc_flows.fresh_after timestamp with time zone
+column public.oidc_flows.nonce text not null
+column public.oidc_flows.state_hash bytea not null
+column public.oidc_flows.verifier text not null
+column public.oidc_group_rules.approved_at timestamp with time zone
+column public.oidc_group_rules.approved_by uuid
+column public.oidc_group_rules.created_at timestamp with time zone not null
+column public.oidc_group_rules.created_by uuid
+column public.oidc_group_rules.department_id uuid
+column public.oidc_group_rules.group_name text not null
+column public.oidc_group_rules.id uuid not null
+column public.oidc_group_rules.role text not null
+column public.oidc_group_rules.scope text not null
+column public.oidc_group_rules.state text not null
+column public.oidc_group_rules.workspace_id uuid
+column public.oidc_logouts.issued_at bigint not null
+column public.oidc_logouts.jti_hash bytea not null
+column public.oidc_logouts.keep_until timestamp with time zone not null
+column public.oidc_logouts.sid text
+column public.oidc_logouts.subject text
+column public.picture_answers.answer_sealed bytea not null
+column public.picture_answers.department_id uuid not null
+column public.picture_answers.input_hash text not null
+column public.picture_answers.job_id uuid not null
+column public.picture_revisions.author uuid
+column public.picture_revisions.department_id uuid not null
+column public.picture_revisions.detail_sealed bytea not null
+column public.picture_revisions.id uuid not null
+column public.picture_revisions.made_at timestamp with time zone not null
+column public.picture_revisions.picture_id uuid not null
+column public.picture_revisions.revision integer not null
+column public.picture_sets.department_id uuid not null
+column public.picture_sets.finished_at timestamp with time zone not null
+column public.picture_sets.id uuid not null
+column public.picture_sets.item_id uuid not null
+column public.picture_sets.tiny integer not null
+column public.pictures.blob_id uuid
+column public.pictures.department_id uuid not null
+column public.pictures.detail_sealed bytea not null
+column public.pictures.id uuid not null
+column public.pictures.idx integer not null
+column public.pictures.item_id uuid not null
+column public.pictures.set_id uuid not null
+column public.readbacks.created_at timestamp with time zone not null
+column public.readbacks.department_id uuid not null
+column public.readbacks.detail_sealed bytea not null
+column public.readbacks.id uuid not null
+column public.readbacks.item_id uuid not null
+column public.readbacks.language text not null
+column public.readbacks.method text not null
+column public.readbacks.recorded_by uuid not null
+column public.readbacks.statement_id uuid not null
+column public.readbacks.version integer not null
+column public.rendition_line_revisions.author_id uuid
+column public.rendition_line_revisions.created_at timestamp with time zone not null
+column public.rendition_line_revisions.department_id uuid not null
+column public.rendition_line_revisions.item_id uuid not null
+column public.rendition_line_revisions.rendition_id uuid not null
+column public.rendition_line_revisions.revision integer not null
+column public.rendition_line_revisions.segment_id uuid not null
+column public.rendition_line_revisions.text_sealed bytea not null
+column public.rendition_segments.department_id uuid not null
+column public.rendition_segments.edited boolean not null
+column public.rendition_segments.edited_at timestamp with time zone
+column public.rendition_segments.edited_by uuid
+column public.rendition_segments.item_id uuid not null
+column public.rendition_segments.machine_sealed bytea
+column public.rendition_segments.model_call_id uuid
+column public.rendition_segments.rendition_id uuid not null
+column public.rendition_segments.revision integer not null
+column public.rendition_segments.segment_id uuid not null
+column public.rendition_segments.source_revision integer not null
+column public.rendition_segments.text_sealed bytea
+column public.renditions.blob_id uuid
+column public.renditions.content_sealed bytea
+column public.renditions.created_at timestamp with time zone not null
+column public.renditions.created_by uuid
+column public.renditions.department_id uuid not null
+column public.renditions.error_code text
+column public.renditions.error_message text
+column public.renditions.id uuid not null
+column public.renditions.item_id uuid not null
+column public.renditions.kind text not null
+column public.renditions.language text not null
+column public.renditions.model text
+column public.renditions.model_call_ids uuid[] not null
+column public.renditions.pass integer
+column public.renditions.source_version integer not null
+column public.renditions.status text not null
+column public.report_runs.blob_id uuid
+column public.report_runs.created_at timestamp with time zone not null
+column public.report_runs.department_id uuid
+column public.report_runs.format text not null
+column public.report_runs.id uuid not null
+column public.report_runs.job_id uuid
+column public.report_runs.kind text not null
+column public.report_runs.named_items uuid[] not null
+column public.report_runs.period_from timestamp with time zone not null
+column public.report_runs.period_to timestamp with time zone not null
+column public.report_runs.run_by uuid
+column public.report_runs.schedule_id uuid
+column public.report_runs.workspace_id uuid
+column public.report_schedules.cadence text not null
+column public.report_schedules.created_at timestamp with time zone not null
+column public.report_schedules.created_by uuid not null
+column public.report_schedules.department_id uuid
+column public.report_schedules.format text not null
+column public.report_schedules.id uuid not null
+column public.report_schedules.kind text not null
+column public.report_schedules.last_error text
+column public.report_schedules.last_run_at timestamp with time zone
+column public.report_schedules.next_run_at timestamp with time zone not null
+column public.report_schedules.retry_at timestamp with time zone
+column public.report_schedules.workspace_id uuid
+column public.search_summaries.department_id uuid not null
+column public.search_summaries.filter_sealed bytea not null
+column public.search_summaries.format integer not null
+column public.search_summaries.generation integer not null
+column public.search_summaries.item_id uuid not null
+column public.search_summaries.transcript_version integer not null
+column public.segment_revisions.action text not null
+column public.segment_revisions.author_id uuid
+column public.segment_revisions.created_at timestamp with time zone not null
+column public.segment_revisions.department_id uuid not null
+column public.segment_revisions.item_id uuid not null
+column public.segment_revisions.model_call_id uuid
+column public.segment_revisions.reason_sealed bytea
+column public.segment_revisions.revision integer not null
+column public.segment_revisions.second_model_call_id uuid
+column public.segment_revisions.segment_id uuid not null
+column public.segment_revisions.source text not null
+column public.segment_revisions.speaker text
+column public.segment_revisions.text_sealed bytea not null
+column public.segment_revisions.words_changed integer not null
+column public.segment_revisions.words_sealed bytea not null
+column public.segments.corrected_words integer not null
+column public.segments.created_at timestamp with time zone not null
+column public.segments.department_id uuid not null
+column public.segments.derived_from uuid
+column public.segments.disputed_words integer not null
+column public.segments.edited boolean not null
+column public.segments.end_ms bigint
+column public.segments.flags text[] not null
+column public.segments.generation integer not null
+column public.segments.id uuid not null
+column public.segments.idx integer not null
+column public.segments.item_id uuid not null
+column public.segments.language text
+column public.segments.locator text
+column public.segments.machine_disputed integer not null
+column public.segments.machine_ranges jsonb
+column public.segments.machine_words integer not null
+column public.segments.merged_into uuid
+column public.segments.revision integer not null
+column public.segments.speaker text
+column public.segments.start_ms bigint
+column public.segments.word_count integer not null
+column public.service_keys.allowed_cidrs text[] not null
+column public.service_keys.created_at timestamp with time zone not null
+column public.service_keys.created_by uuid
+column public.service_keys.expires_at timestamp with time zone not null
+column public.service_keys.id uuid not null
+column public.service_keys.key_hash bytea not null
+column public.service_keys.last_used_at timestamp with time zone
+column public.service_keys.name text not null
+column public.service_keys.prefix text not null
+column public.service_keys.revoked_at timestamp with time zone
+column public.service_keys.scopes text[] not null
+column public.service_keys.user_id uuid not null
+column public.sessions.created_at timestamp with time zone not null
+column public.sessions.expires_at timestamp with time zone not null
+column public.sessions.handover_at timestamp with time zone
+column public.sessions.handover_department uuid
+column public.sessions.handover_role text
+column public.sessions.handover_signed_at timestamp with time zone
+column public.sessions.handover_statement uuid
+column public.sessions.handover_version integer
+column public.sessions.id uuid not null
+column public.sessions.ip text not null
+column public.sessions.last_seen_at timestamp with time zone not null
+column public.sessions.oidc_sid text
+column public.sessions.oidc_subject text
+column public.sessions.revoked_at timestamp with time zone
+column public.sessions.second_step text
+column public.sessions.sso boolean not null
+column public.sessions.token_hash bytea not null
+column public.sessions.user_agent text not null
+column public.sessions.user_id uuid not null
+column public.settings.key text not null
+column public.settings.sealed bytea
+column public.settings.updated_at timestamp with time zone not null
+column public.settings.value jsonb
+column public.signatures.content_sha256 text not null
+column public.signatures.created_at timestamp with time zone not null
+column public.signatures.department_id uuid not null
+column public.signatures.detail_sealed bytea not null
+column public.signatures.handed_over boolean
+column public.signatures.id uuid not null
+column public.signatures.item_id uuid not null
+column public.signatures.method text not null
+column public.signatures.recorded_by uuid not null
+column public.signatures.signer_role text not null
+column public.signatures.statement_id uuid not null
+column public.signatures.version integer not null
+column public.speaker_changes.author_id uuid not null
+column public.speaker_changes.created_at timestamp with time zone not null
+column public.speaker_changes.department_id uuid not null
+column public.speaker_changes.generation integer not null
+column public.speaker_changes.id uuid not null
+column public.speaker_changes.item_id uuid not null
+column public.speaker_changes.label text not null
+column public.speaker_changes.n bigint not null
+column public.speaker_changes.name_sealed bytea
+column public.speaker_changes.role text
+column public.speakers.department_id uuid not null
+column public.speakers.item_id uuid not null
+column public.speakers.label text not null
+column public.speakers.name_sealed bytea
+column public.speakers.role text
+column public.statement_speaker_namings.block_ids text[] not null
+column public.statement_speaker_namings.created_at timestamp with time zone not null
+column public.statement_speaker_namings.department_id uuid not null
+column public.statement_speaker_namings.id uuid not null
+column public.statement_speaker_namings.item_id uuid not null
+column public.statement_speaker_namings.named_by uuid not null
+column public.statement_speaker_namings.segment_id uuid not null
+column public.statement_speaker_namings.speaker text not null
+column public.statement_speaker_namings.statement_id uuid not null
+column public.statement_speaker_namings.version integer not null
+column public.statement_versions.author_id uuid
+column public.statement_versions.content_sealed bytea not null
+column public.statement_versions.created_at timestamp with time zone not null
+column public.statement_versions.department_id uuid not null
+column public.statement_versions.item_id uuid not null
+column public.statement_versions.model_call_ids uuid[] not null
+column public.statement_versions.reason_sealed bytea
+column public.statement_versions.sha256 text not null
+column public.statement_versions.source text not null
+column public.statement_versions.statement_id uuid not null
+column public.statement_versions.version integer not null
+column public.statements.created_at timestamp with time zone not null
+column public.statements.created_by uuid not null
+column public.statements.department_id uuid not null
+column public.statements.id uuid not null
+column public.statements.item_id uuid not null
+column public.statements.language text not null
+column public.statements.last_edited_by uuid
+column public.statements.lock_document_sealed bytea
+column public.statements.lock_signature text
+column public.statements.locked_at timestamp with time zone
+column public.statements.locked_by uuid
+column public.statements.returned_reason_sealed bytea
+column public.statements.sha256 text
+column public.statements.status text not null
+column public.statements.submitted_sha256 text
+column public.statements.supplementary_to uuid
+column public.statements.template jsonb not null
+column public.statements.template_id uuid not null
+column public.statements.version integer not null
+column public.system_events.component text not null
+column public.system_events.created_at timestamp with time zone not null
+column public.system_events.event text not null
+column public.system_events.id uuid not null
+column public.system_events.ids jsonb not null
+column public.system_events.level text not null
+column public.system_events.message text not null
+column public.templates.closing text not null
+column public.templates.created_at timestamp with time zone not null
+column public.templates.department_id uuid
+column public.templates.header_fields jsonb not null
+column public.templates.id uuid not null
+column public.templates.language text not null
+column public.templates.name text not null
+column public.templates.opening text not null
+column public.templates.style text not null
+column public.upload_parts.blob_id uuid not null
+column public.upload_parts.department_id uuid not null
+column public.upload_parts.n integer not null
+column public.upload_parts.sha256 text not null
+column public.upload_parts.upload_id uuid not null
+column public.uploads.batch_file_id uuid
+column public.uploads.capture_log jsonb
+column public.uploads.classification text not null
+column public.uploads.client_sha256 text
+column public.uploads.created_at timestamp with time zone not null
+column public.uploads.department_id uuid not null
+column public.uploads.detail_sealed bytea not null
+column public.uploads.expires_at timestamp with time zone not null
+column public.uploads.id uuid not null
+column public.uploads.item_id uuid
+column public.uploads.join_after timestamp with time zone not null
+column public.uploads.join_attempts integer not null
+column public.uploads.key_id uuid
+column public.uploads.kind text not null
+column public.uploads.language_hints text[] not null
+column public.uploads.mime text not null
+column public.uploads.options jsonb not null
+column public.uploads.part_size bigint not null
+column public.uploads.size bigint not null
+column public.uploads.source text not null
+column public.uploads.status text not null
+column public.uploads.user_id uuid not null
+column public.uploads.workspace_id uuid not null
+column public.user_links.created_at timestamp with time zone not null
+column public.user_links.created_by uuid
+column public.user_links.expires_at timestamp with time zone not null
+column public.user_links.kind text not null
+column public.user_links.token_hash bytea not null
+column public.user_links.used_at timestamp with time zone
+column public.user_links.user_id uuid not null
+column public.users.created_at timestamp with time zone not null
+column public.users.description text not null
+column public.users.disabled boolean not null
+column public.users.display_name text not null
+column public.users.email text not null
+column public.users.email_unverified boolean not null
+column public.users.id uuid not null
+column public.users.invite_seen_by uuid
+column public.users.kind text not null
+column public.users.last_reset_at timestamp with time zone
+column public.users.last_sign_in_at timestamp with time zone
+column public.users.local_allowed boolean not null
+column public.users.locale text not null
+column public.users.mfa_method text not null
+column public.users.oidc_issuer text
+column public.users.oidc_subject text
+column public.users.password_hash text
+column public.users.totp_last_step bigint not null
+column public.users.totp_pending_sealed bytea
+column public.users.totp_sealed bytea
+column public.webhook_deliveries.attempt integer not null
+column public.webhook_deliveries.created_at timestamp with time zone not null
+column public.webhook_deliveries.department_id uuid not null
+column public.webhook_deliveries.error text
+column public.webhook_deliveries.event text not null
+column public.webhook_deliveries.finished_at timestamp with time zone
+column public.webhook_deliveries.id uuid not null
+column public.webhook_deliveries.next_attempt_at timestamp with time zone not null
+column public.webhook_deliveries.payload text not null
+column public.webhook_deliveries.status text not null
+column public.webhook_deliveries.status_code integer
+column public.webhook_deliveries.webhook_id uuid not null
+column public.webhooks.created_at timestamp with time zone not null
+column public.webhooks.created_by uuid
+column public.webhooks.deleted_at timestamp with time zone
+column public.webhooks.department_id uuid not null
+column public.webhooks.events text[] not null
+column public.webhooks.id uuid not null
+column public.webhooks.secret_sealed bytea not null
+column public.webhooks.url text not null
+column public.worker_heartbeats.capabilities jsonb not null
+column public.worker_heartbeats.job_id uuid
+column public.worker_heartbeats.job_kind text
+column public.worker_heartbeats.last_seen timestamp with time zone not null
+column public.worker_heartbeats.worker_id text not null
+column public.workspaces.closed boolean not null
+column public.workspaces.created_at timestamp with time zone not null
+column public.workspaces.created_by uuid
+column public.workspaces.department_id uuid not null
+column public.workspaces.id uuid not null
+column public.workspaces.kind text not null
+column public.workspaces.name_sealed bytea not null
+column public.workspaces.reference_sealed bytea
+column public.workspaces.sealed boolean not null
+default value for public._sqlx_migrations.installed_on
+default value for public.access_offers.offered_at
+default value for public.access_suspensions.reset_at
+default value for public.admin_proposals.proposed_at
+default value for public.alerts.raised_at
+default value for public.audit_marks.checkpoints
+default value for public.auth_tickets.attempts
+default value for public.auth_tickets.sso
+default value for public.backup_holds.created_at
+default value for public.batch_files.language_hints
+default value for public.batches.created_at
+default value for public.batches.urgent
+default value for public.blob_purges.created_at
+default value for public.blobs.created_at
+default value for public.break_glass.started_at
+default value for public.capture_reports.created_at
+default value for public.certifications.certified_at
+default value for public.departments.created_at
+default value for public.disposals.created_at
+default value for public.glossary_terms.classification
+default value for public.glossary_terms.created_at
+default value for public.grants.created_at
+default value for public.grants.source
+default value for public.idempotency_keys.created_at
+default value for public.item_masks.made_at
+default value for public.item_warnings.created_at
+default value for public.item_warnings.params
+default value for public.items.created_at
+default value for public.items.generation
+default value for public.items.language_hints
+default value for public.items.languages_detected
+default value for public.items.legal_hold
+default value for public.items.restricted
+default value for public.items.speakers_version
+default value for public.items.text_version
+default value for public.items.transcript_version
+default value for public.items.words_version
+default value for public.jobs.attempt
+default value for public.jobs.cancel_requested
+default value for public.jobs.class
+default value for public.jobs.created_at
+default value for public.jobs.lane
+default value for public.jobs.params
+default value for public.jobs.progress
+default value for public.jobs.run_after
+default value for public.jobs.status
+default value for public.known_devices.last_used_at
+default value for public.mail_changes.changed_at
+default value for public.mail_outbox.attempts
+default value for public.mail_outbox.created_at
+default value for public.mail_outbox.next_attempt_at
+default value for public.mail_outbox.status
+default value for public.model_call_outcomes.created_at
+default value for public.model_calls.attempts
+default value for public.model_calls.cost_estimated
+default value for public.model_calls.created_at
+default value for public.oidc_group_rules.created_at
+default value for public.oidc_group_rules.state
+default value for public.picture_revisions.made_at
+default value for public.picture_sets.finished_at
+default value for public.readbacks.created_at
+default value for public.rendition_line_revisions.created_at
+default value for public.rendition_segments.edited
+default value for public.rendition_segments.revision
+default value for public.renditions.created_at
+default value for public.renditions.model_call_ids
+default value for public.renditions.source_version
+default value for public.renditions.status
+default value for public.report_runs.created_at
+default value for public.report_runs.named_items
+default value for public.report_schedules.created_at
+default value for public.segment_revisions.created_at
+default value for public.segment_revisions.words_changed
+default value for public.segments.corrected_words
+default value for public.segments.created_at
+default value for public.segments.disputed_words
+default value for public.segments.edited
+default value for public.segments.flags
+default value for public.segments.machine_disputed
+default value for public.segments.machine_words
+default value for public.segments.revision
+default value for public.segments.word_count
+default value for public.service_keys.allowed_cidrs
+default value for public.service_keys.created_at
+default value for public.sessions.created_at
+default value for public.sessions.last_seen_at
+default value for public.sessions.sso
+default value for public.settings.updated_at
+default value for public.signatures.created_at
+default value for public.speaker_changes.created_at
+default value for public.statement_speaker_namings.created_at
+default value for public.statement_versions.created_at
+default value for public.statement_versions.model_call_ids
+default value for public.statements.created_at
+default value for public.statements.status
+default value for public.statements.version
+default value for public.system_events.created_at
+default value for public.system_events.ids
+default value for public.templates.created_at
+default value for public.uploads.created_at
+default value for public.uploads.join_after
+default value for public.uploads.join_attempts
+default value for public.uploads.language_hints
+default value for public.uploads.status
+default value for public.user_links.created_at
+default value for public.users.created_at
+default value for public.users.description
+default value for public.users.disabled
+default value for public.users.email_unverified
+default value for public.users.kind
+default value for public.users.local_allowed
+default value for public.users.locale
+default value for public.users.mfa_method
+default value for public.users.totp_last_step
+default value for public.webhook_deliveries.attempt
+default value for public.webhook_deliveries.created_at
+default value for public.webhook_deliveries.next_attempt_at
+default value for public.webhook_deliveries.status
+default value for public.webhooks.created_at
+default value for public.worker_heartbeats.capabilities
+default value for public.worker_heartbeats.last_seen
+default value for public.workspaces.closed
+default value for public.workspaces.created_at
+default value for public.workspaces.sealed
+function public.app_departments() of echoes_owner
+function public.app_person() of echoes_owner
+function public.app_platform() of echoes_owner
+function public.app_whole_access() of echoes_owner
+function public.forbid_change() of echoes_owner
+function public.guard_certification() of echoes_owner
+function public.guard_certified() of echoes_owner
+function public.guard_disposal() of echoes_owner
+function public.guard_mark() of echoes_owner
+function public.guard_statement() of echoes_owner
+function public.guard_statement_child() of echoes_owner
+function public.neutral_closing(pg_catalog.text) of echoes_owner
+function public.neutral_template(pg_catalog.jsonb) of echoes_owner
+index public.access_offers_open
+index public.access_suspensions_open
+index public.admin_proposals_open
+index public.alerts_open
+index public.audit_checkpoints_chain
+index public.audit_object
+index public.audit_time
+index public.batches_list
+index public.batches_reference
+index public.batches_unfinished
+index public.blobs_item
+index public.blobs_sha
+index public.capture_reports_first
+index public.capture_reports_whole
+index public.certifications_open
+index public.departments_name
+index public.grants_once
+index public.item_warnings_item
+index public.items_department
+index public.items_workspace
+index public.jobs_item
+index public.jobs_queue
+index public.jobs_running
+index public.jobs_served
+index public.jobs_served_department
+index public.known_devices_user
+index public.mail_changes_time
+index public.mail_outbox_due
+index public.model_calls_department
+index public.model_calls_item
+index public.model_calls_job
+index public.one_picture_job
+index public.picture_sets_item
+index public.renditions_item
+index public.report_runs_named
+index public.segment_revisions_item
+index public.segments_item
+index public.sessions_oidc_sid
+index public.sessions_oidc_subject
+index public.sessions_user
+index public.speaker_changes_item
+index public.statement_speaker_namings_statement
+index public.statements_item
+index public.system_events_time
+index public.uploads_batch_file
+index public.uploads_expiry
+index public.uploads_one_for_a_file
+index public.users_email
+index public.webhook_deliveries_due
+policy add on public.system_events
+policy add on public.templates
+policy change on public.templates
+policy department on public.access_offers
+policy department on public.access_suspensions
+policy department on public.admin_proposals
+policy department on public.alerts
+policy department on public.audit_checkpoints
+policy department on public.audit_log
+policy department on public.audit_marks
+policy department on public.batch_files
+policy department on public.batches
+policy department on public.blobs
+policy department on public.break_glass
+policy department on public.capture_reports
+policy department on public.certifications
+policy department on public.disposals
+policy department on public.glossary_terms
+policy department on public.grants
+policy department on public.item_acl
+policy department on public.item_masks
+policy department on public.item_warnings
+policy department on public.items
+policy department on public.jobs
+policy department on public.model_call_outcomes
+policy department on public.model_calls
+policy department on public.oidc_group_rules
+policy department on public.picture_answers
+policy department on public.picture_revisions
+policy department on public.picture_sets
+policy department on public.pictures
+policy department on public.readbacks
+policy department on public.rendition_line_revisions
+policy department on public.rendition_segments
+policy department on public.renditions
+policy department on public.report_runs
+policy department on public.report_schedules
+policy department on public.search_summaries
+policy department on public.segment_revisions
+policy department on public.segments
+policy department on public.signatures
+policy department on public.speaker_changes
+policy department on public.speakers
+policy department on public.statement_speaker_namings
+policy department on public.statement_versions
+policy department on public.statements
+policy department on public.upload_parts
+policy department on public.uploads
+policy department on public.webhook_deliveries
+policy department on public.webhooks
+policy department on public.workspaces
+policy keep_source on public.item_warnings
+policy own on public.access_suspensions
+policy own on public.break_glass
+policy own on public.grants
+policy prune on public.system_events
+policy read on public.system_events
+policy read on public.templates
+policy stay_acknowledged on public.item_warnings
+table constraint _sqlx_migrations_pkey on public._sqlx_migrations
+table constraint access_offers_check on public.access_offers
+table constraint access_offers_check1 on public.access_offers
+table constraint access_offers_department_id_fkey on public.access_offers
+table constraint access_offers_offered_by_fkey on public.access_offers
+table constraint access_offers_outcome_check on public.access_offers
+table constraint access_offers_pkey on public.access_offers
+table constraint access_offers_role_check on public.access_offers
+table constraint access_offers_scope_check on public.access_offers
+table constraint access_offers_workspace_id_fkey on public.access_offers
+table constraint access_suspensions_check on public.access_suspensions
+table constraint access_suspensions_department_id_fkey on public.access_suspensions
+table constraint access_suspensions_pkey on public.access_suspensions
+table constraint access_suspensions_reason_check on public.access_suspensions
+table constraint access_suspensions_reset_by_fkey on public.access_suspensions
+table constraint access_suspensions_restored_by_fkey on public.access_suspensions
+table constraint access_suspensions_user_id_fkey on public.access_suspensions
+table constraint admin_proposals_check on public.admin_proposals
+table constraint admin_proposals_closed_by_fkey on public.admin_proposals
+table constraint admin_proposals_department_id_fkey on public.admin_proposals
+table constraint admin_proposals_outcome_check on public.admin_proposals
+table constraint admin_proposals_pkey on public.admin_proposals
+table constraint admin_proposals_proposed_by_fkey on public.admin_proposals
+table constraint admin_proposals_user_id_fkey on public.admin_proposals
+table constraint alerts_acknowledged_by_fkey on public.alerts
+table constraint alerts_department_id_fkey on public.alerts
+table constraint alerts_pkey on public.alerts
+table constraint alerts_severity_check on public.alerts
+table constraint audit_checkpoints_check on public.audit_checkpoints
+table constraint audit_checkpoints_department_id_fkey on public.audit_checkpoints
+table constraint audit_checkpoints_pkey on public.audit_checkpoints
+table constraint audit_log_check on public.audit_log
+table constraint audit_log_department_id_fkey on public.audit_log
+table constraint audit_log_pkey on public.audit_log
+table constraint audit_marks_check on public.audit_marks
+table constraint audit_marks_department_id_fkey on public.audit_marks
+table constraint audit_marks_pkey on public.audit_marks
+table constraint auth_tickets_check on public.auth_tickets
+table constraint auth_tickets_check1 on public.auth_tickets
+table constraint auth_tickets_method_check on public.auth_tickets
+table constraint auth_tickets_pkey on public.auth_tickets
+table constraint auth_tickets_purpose_check on public.auth_tickets
+table constraint auth_tickets_session_id_fkey on public.auth_tickets
+table constraint auth_tickets_user_id_fkey on public.auth_tickets
+table constraint backup_holds_check on public.backup_holds
+table constraint backup_holds_pkey on public.backup_holds
+table constraint batch_files_batch_id_department_id_fkey on public.batch_files
+table constraint batch_files_batch_id_n_key on public.batch_files
+table constraint batch_files_item_id_department_id_fkey on public.batch_files
+table constraint batch_files_item_id_key on public.batch_files
+table constraint batch_files_n_check on public.batch_files
+table constraint batch_files_pkey on public.batch_files
+table constraint batch_files_size_check on public.batch_files
+table constraint batches_created_by_fkey on public.batches
+table constraint batches_id_department_id_key on public.batches
+table constraint batches_pkey on public.batches
+table constraint batches_workspace_id_department_id_fkey on public.batches
+table constraint blob_purges_pkey on public.blob_purges
+table constraint blobs_department_id_fkey on public.blobs
+table constraint blobs_item_id_department_id_fkey on public.blobs
+table constraint blobs_pkey on public.blobs
+table constraint break_glass_check on public.break_glass
+table constraint break_glass_department_id_fkey on public.break_glass
+table constraint break_glass_pkey on public.break_glass
+table constraint break_glass_reason_check on public.break_glass
+table constraint break_glass_session_id_fkey on public.break_glass
+table constraint break_glass_user_id_fkey on public.break_glass
+table constraint capture_reports_department_id_fkey on public.capture_reports
+table constraint capture_reports_pkey on public.capture_reports
+table constraint capture_reports_upload_id_key on public.capture_reports
+table constraint certifications_certified_by_fkey on public.certifications
+table constraint certifications_item_id_department_id_fkey on public.certifications
+table constraint certifications_open_marks_check on public.certifications
+table constraint certifications_pkey on public.certifications
+table constraint certifications_reopened_by_fkey on public.certifications
+table constraint departments_admins_lost_by_fkey on public.departments
+table constraint departments_pkey on public.departments
+table constraint disposals_item_id_department_id_fkey on public.disposals
+table constraint disposals_pkey on public.disposals
+table constraint glossary_terms_classification_check on public.glossary_terms
+table constraint glossary_terms_created_by_fkey on public.glossary_terms
+table constraint glossary_terms_department_id_fkey on public.glossary_terms
+table constraint glossary_terms_pkey on public.glossary_terms
+table constraint grants_check on public.grants
+table constraint grants_created_by_fkey on public.grants
+table constraint grants_department_id_fkey on public.grants
+table constraint grants_pkey on public.grants
+table constraint grants_role_check on public.grants
+table constraint grants_scope_check on public.grants
+table constraint grants_source_check on public.grants
+table constraint grants_user_id_fkey on public.grants
+table constraint grants_workspace_id_department_id_fkey on public.grants
+table constraint idempotency_keys_pkey on public.idempotency_keys
+table constraint idempotency_keys_user_id_fkey on public.idempotency_keys
+table constraint item_acl_item_id_department_id_fkey on public.item_acl
+table constraint item_acl_pkey on public.item_acl
+table constraint item_acl_user_id_fkey on public.item_acl
+table constraint item_masks_author_id_fkey on public.item_masks
+table constraint item_masks_department_id_fkey on public.item_masks
+table constraint item_masks_item_id_fkey on public.item_masks
+table constraint item_masks_item_id_lookup_key on public.item_masks
+table constraint item_masks_pkey on public.item_masks
+table constraint item_warnings_acknowledged_by_fkey on public.item_warnings
+table constraint item_warnings_check on public.item_warnings
+table constraint item_warnings_item_id_department_id_fkey on public.item_warnings
+table constraint item_warnings_job_id_fkey on public.item_warnings
+table constraint item_warnings_pkey on public.item_warnings
+table constraint item_warnings_rendition_id_fkey on public.item_warnings
+table constraint items_certified_by_fkey on public.items
+table constraint items_check on public.items
+table constraint items_classification_check on public.items
+table constraint items_created_by_fkey on public.items
+table constraint items_id_department_id_key on public.items
+table constraint items_kind_check on public.items
+table constraint items_last_edited_by_fkey on public.items
+table constraint items_pkey on public.items
+table constraint items_status_check on public.items
+table constraint items_workspace_id_department_id_fkey on public.items
+table constraint jobs_class_check on public.jobs
+table constraint jobs_department_id_fkey on public.jobs
+table constraint jobs_item_id_department_id_fkey on public.jobs
+table constraint jobs_pkey on public.jobs
+table constraint jobs_requested_by_fkey on public.jobs
+table constraint jobs_result_blob_id_fkey on public.jobs
+table constraint jobs_status_check on public.jobs
+table constraint jobs_token_hash_key on public.jobs
+table constraint known_devices_pkey on public.known_devices
+table constraint known_devices_token_hash_user_id_key on public.known_devices
+table constraint known_devices_user_id_fkey on public.known_devices
+table constraint mail_changes_changed_by_fkey on public.mail_changes
+table constraint mail_changes_check on public.mail_changes
+table constraint mail_changes_confirmed_by_fkey on public.mail_changes
+table constraint mail_changes_pkey on public.mail_changes
+table constraint mail_outbox_pkey on public.mail_outbox
+table constraint mail_outbox_status_check on public.mail_outbox
+table constraint mail_outbox_user_id_fkey on public.mail_outbox
+table constraint model_call_outcomes_call_id_fkey on public.model_call_outcomes
+table constraint model_call_outcomes_department_id_fkey on public.model_call_outcomes
+table constraint model_call_outcomes_pkey on public.model_call_outcomes
+table constraint model_call_outcomes_status_check on public.model_call_outcomes
+table constraint model_calls_department_id_fkey on public.model_calls
+table constraint model_calls_pkey on public.model_calls
+table constraint model_calls_policy_decision_check on public.model_calls
+table constraint model_calls_status_check on public.model_calls
+table constraint oidc_flows_pkey on public.oidc_flows
+table constraint oidc_group_rules_approved_by_fkey on public.oidc_group_rules
+table constraint oidc_group_rules_created_by_fkey on public.oidc_group_rules
+table constraint oidc_group_rules_department_id_fkey on public.oidc_group_rules
+table constraint oidc_group_rules_pkey on public.oidc_group_rules
+table constraint oidc_group_rules_role_check on public.oidc_group_rules
+table constraint oidc_group_rules_scope_check on public.oidc_group_rules
+table constraint oidc_group_rules_state_check on public.oidc_group_rules
+table constraint oidc_group_rules_workspace_id_department_id_fkey on public.oidc_group_rules
+table constraint oidc_logouts_check on public.oidc_logouts
+table constraint oidc_logouts_pkey on public.oidc_logouts
+table constraint picture_answers_department_id_fkey on public.picture_answers
+table constraint picture_answers_job_id_fkey on public.picture_answers
+table constraint picture_answers_pkey on public.picture_answers
+table constraint picture_revisions_author_fkey on public.picture_revisions
+table constraint picture_revisions_department_id_fkey on public.picture_revisions
+table constraint picture_revisions_picture_id_fkey on public.picture_revisions
+table constraint picture_revisions_picture_id_revision_key on public.picture_revisions
+table constraint picture_revisions_pkey on public.picture_revisions
+table constraint picture_sets_department_id_fkey on public.picture_sets
+table constraint picture_sets_item_id_fkey on public.picture_sets
+table constraint picture_sets_pkey on public.picture_sets
+table constraint picture_sets_tiny_check on public.picture_sets
+table constraint pictures_blob_id_fkey on public.pictures
+table constraint pictures_department_id_fkey on public.pictures
+table constraint pictures_item_id_fkey on public.pictures
+table constraint pictures_pkey on public.pictures
+table constraint pictures_set_id_fkey on public.pictures
+table constraint pictures_set_id_idx_key on public.pictures
+table constraint readbacks_item_id_department_id_fkey on public.readbacks
+table constraint readbacks_method_check on public.readbacks
+table constraint readbacks_pkey on public.readbacks
+table constraint readbacks_recorded_by_fkey on public.readbacks
+table constraint readbacks_statement_id_fkey on public.readbacks
+table constraint rendition_line_revisions_author_id_fkey on public.rendition_line_revisions
+table constraint rendition_line_revisions_item_id_department_id_fkey on public.rendition_line_revisions
+table constraint rendition_line_revisions_pkey on public.rendition_line_revisions
+table constraint rendition_line_revisions_rendition_id_segment_id_fkey on public.rendition_line_revisions
+table constraint rendition_line_revisions_revision_check on public.rendition_line_revisions
+table constraint rendition_segments_edited_by_fkey on public.rendition_segments
+table constraint rendition_segments_item_id_department_id_fkey on public.rendition_segments
+table constraint rendition_segments_model_call_id_fkey on public.rendition_segments
+table constraint rendition_segments_pkey on public.rendition_segments
+table constraint rendition_segments_rendition_id_fkey on public.rendition_segments
+table constraint rendition_segments_segment_id_fkey on public.rendition_segments
+table constraint renditions_blob_id_fkey on public.renditions
+table constraint renditions_created_by_fkey on public.renditions
+table constraint renditions_id_department_id_key on public.renditions
+table constraint renditions_item_id_department_id_fkey on public.renditions
+table constraint renditions_kind_check on public.renditions
+table constraint renditions_pkey on public.renditions
+table constraint renditions_status_check on public.renditions
+table constraint report_runs_blob_id_fkey on public.report_runs
+table constraint report_runs_department_id_fkey on public.report_runs
+table constraint report_runs_job_id_fkey on public.report_runs
+table constraint report_runs_pkey on public.report_runs
+table constraint report_runs_run_by_fkey on public.report_runs
+table constraint report_schedules_cadence_check on public.report_schedules
+table constraint report_schedules_created_by_fkey on public.report_schedules
+table constraint report_schedules_department_id_fkey on public.report_schedules
+table constraint report_schedules_pkey on public.report_schedules
+table constraint search_summaries_item_id_department_id_fkey on public.search_summaries
+table constraint search_summaries_pkey on public.search_summaries
+table constraint segment_revisions_action_check on public.segment_revisions
+table constraint segment_revisions_author_id_fkey on public.segment_revisions
+table constraint segment_revisions_item_id_department_id_fkey on public.segment_revisions
+table constraint segment_revisions_model_call_id_fkey on public.segment_revisions
+table constraint segment_revisions_pkey on public.segment_revisions
+table constraint segment_revisions_second_model_call_id_fkey on public.segment_revisions
+table constraint segment_revisions_segment_id_fkey on public.segment_revisions
+table constraint segment_revisions_source_check on public.segment_revisions
+table constraint segments_derived_from_fkey on public.segments
+table constraint segments_item_id_department_id_fkey on public.segments
+table constraint segments_merged_into_fkey on public.segments
+table constraint segments_pkey on public.segments
+table constraint service_keys_created_by_fkey on public.service_keys
+table constraint service_keys_key_hash_key on public.service_keys
+table constraint service_keys_pkey on public.service_keys
+table constraint service_keys_user_id_fkey on public.service_keys
+table constraint sessions_check on public.sessions
+table constraint sessions_handover_role_check on public.sessions
+table constraint sessions_pkey on public.sessions
+table constraint sessions_token_hash_key on public.sessions
+table constraint sessions_user_id_fkey on public.sessions
+table constraint settings_pkey on public.settings
+table constraint signatures_item_id_department_id_fkey on public.signatures
+table constraint signatures_method_check on public.signatures
+table constraint signatures_pkey on public.signatures
+table constraint signatures_recorded_by_fkey on public.signatures
+table constraint signatures_signer_role_check on public.signatures
+table constraint signatures_statement_id_fkey on public.signatures
+table constraint speaker_changes_author_id_fkey on public.speaker_changes
+table constraint speaker_changes_item_id_department_id_fkey on public.speaker_changes
+table constraint speaker_changes_pkey on public.speaker_changes
+table constraint speakers_item_id_department_id_fkey on public.speakers
+table constraint speakers_pkey on public.speakers
+table constraint speakers_role_check on public.speakers
+table constraint statement_speaker_namings_item_id_department_id_fkey on public.statement_speaker_namings
+table constraint statement_speaker_namings_named_by_fkey on public.statement_speaker_namings
+table constraint statement_speaker_namings_pkey on public.statement_speaker_namings
+table constraint statement_speaker_namings_segment_id_fkey on public.statement_speaker_namings
+table constraint statement_speaker_namings_statement_id_fkey on public.statement_speaker_namings
+table constraint statement_versions_author_id_fkey on public.statement_versions
+table constraint statement_versions_item_id_department_id_fkey on public.statement_versions
+table constraint statement_versions_pkey on public.statement_versions
+table constraint statement_versions_source_check on public.statement_versions
+table constraint statement_versions_statement_id_fkey on public.statement_versions
+table constraint statements_created_by_fkey on public.statements
+table constraint statements_item_id_department_id_fkey on public.statements
+table constraint statements_last_edited_by_fkey on public.statements
+table constraint statements_locked_by_fkey on public.statements
+table constraint statements_pkey on public.statements
+table constraint statements_status_check on public.statements
+table constraint statements_supplementary_to_fkey on public.statements
+table constraint statements_template_id_fkey on public.statements
+table constraint system_events_level_check on public.system_events
+table constraint system_events_pkey on public.system_events
+table constraint templates_department_id_fkey on public.templates
+table constraint templates_pkey on public.templates
+table constraint templates_style_check on public.templates
+table constraint upload_parts_blob_id_fkey on public.upload_parts
+table constraint upload_parts_pkey on public.upload_parts
+table constraint upload_parts_upload_id_fkey on public.upload_parts
+table constraint uploads_batch_file_id_fkey on public.uploads
+table constraint uploads_part_size_check on public.uploads
+table constraint uploads_pkey on public.uploads
+table constraint uploads_size_check on public.uploads
+table constraint uploads_status_check on public.uploads
+table constraint uploads_user_id_fkey on public.uploads
+table constraint uploads_workspace_id_department_id_fkey on public.uploads
+table constraint user_links_created_by_fkey on public.user_links
+table constraint user_links_kind_check on public.user_links
+table constraint user_links_pkey on public.user_links
+table constraint user_links_user_id_fkey on public.user_links
+table constraint users_invite_seen_by_fkey on public.users
+table constraint users_kind_check on public.users
+table constraint users_locale_check on public.users
+table constraint users_mfa_method_check on public.users
+table constraint users_oidc_issuer_oidc_subject_key on public.users
+table constraint users_pkey on public.users
+table constraint webhook_deliveries_pkey on public.webhook_deliveries
+table constraint webhook_deliveries_status_check on public.webhook_deliveries
+table constraint webhook_deliveries_webhook_id_fkey on public.webhook_deliveries
+table constraint webhooks_created_by_fkey on public.webhooks
+table constraint webhooks_department_id_fkey on public.webhooks
+table constraint webhooks_pkey on public.webhooks
+table constraint worker_heartbeats_pkey on public.worker_heartbeats
+table constraint workspaces_created_by_fkey on public.workspaces
+table constraint workspaces_department_id_fkey on public.workspaces
+table constraint workspaces_id_department_id_key on public.workspaces
+table constraint workspaces_kind_check on public.workspaces
+table constraint workspaces_pkey on public.workspaces
+table public._sqlx_migrations of echoes_owner
+table public.access_offers of echoes_owner
+table public.access_suspensions of echoes_owner
+table public.admin_proposals of echoes_owner
+table public.alerts of echoes_owner
+table public.audit_checkpoints of echoes_owner
+table public.audit_log of echoes_owner
+table public.audit_marks of echoes_owner
+table public.auth_tickets of echoes_owner
+table public.backup_holds of echoes_owner
+table public.batch_files of echoes_owner
+table public.batches of echoes_owner
+table public.blob_purges of echoes_owner
+table public.blobs of echoes_owner
+table public.break_glass of echoes_owner
+table public.capture_reports of echoes_owner
+table public.certifications of echoes_owner
+table public.departments of echoes_owner
+table public.disposals of echoes_owner
+table public.glossary_terms of echoes_owner
+table public.grants of echoes_owner
+table public.idempotency_keys of echoes_owner
+table public.item_acl of echoes_owner
+table public.item_masks of echoes_owner
+table public.item_warnings of echoes_owner
+table public.items of echoes_owner
+table public.jobs of echoes_owner
+table public.known_devices of echoes_owner
+table public.mail_changes of echoes_owner
+table public.mail_outbox of echoes_owner
+table public.model_call_outcomes of echoes_owner
+table public.model_calls of echoes_owner
+table public.oidc_flows of echoes_owner
+table public.oidc_group_rules of echoes_owner
+table public.oidc_logouts of echoes_owner
+table public.picture_answers of echoes_owner
+table public.picture_revisions of echoes_owner
+table public.picture_sets of echoes_owner
+table public.pictures of echoes_owner
+table public.readbacks of echoes_owner
+table public.rendition_line_revisions of echoes_owner
+table public.rendition_segments of echoes_owner
+table public.renditions of echoes_owner
+table public.report_runs of echoes_owner
+table public.report_schedules of echoes_owner
+table public.search_summaries of echoes_owner
+table public.segment_revisions of echoes_owner
+table public.segments of echoes_owner
+table public.service_keys of echoes_owner
+table public.sessions of echoes_owner
+table public.settings of echoes_owner
+table public.signatures of echoes_owner
+table public.speaker_changes of echoes_owner
+table public.speakers of echoes_owner
+table public.statement_speaker_namings of echoes_owner
+table public.statement_versions of echoes_owner
+table public.statements of echoes_owner
+table public.system_events of echoes_owner
+table public.templates of echoes_owner
+table public.upload_parts of echoes_owner
+table public.uploads of echoes_owner
+table public.user_links of echoes_owner
+table public.users of echoes_owner
+table public.webhook_deliveries of echoes_owner
+table public.webhooks of echoes_owner
+table public.worker_heartbeats of echoes_owner
+table public.workspaces of echoes_owner
+trigger append_only on public.audit_checkpoints
+trigger append_only on public.audit_log
+trigger append_only on public.audit_marks
+trigger append_only on public.certifications
+trigger append_only on public.disposals
+trigger append_only on public.item_masks
+trigger append_only on public.model_call_outcomes
+trigger append_only on public.model_calls
+trigger append_only on public.picture_revisions
+trigger append_only on public.picture_sets
+trigger append_only on public.pictures
+trigger append_only on public.readbacks
+trigger append_only on public.rendition_line_revisions
+trigger append_only on public.segment_revisions
+trigger append_only on public.signatures
+trigger append_only on public.speaker_changes
+trigger append_only on public.statement_speaker_namings
+trigger append_only on public.statement_versions
+trigger append_only_truncate on public.audit_checkpoints
+trigger append_only_truncate on public.audit_log
+trigger append_only_truncate on public.audit_marks
+trigger append_only_truncate on public.certifications
+trigger append_only_truncate on public.disposals
+trigger append_only_truncate on public.item_masks
+trigger append_only_truncate on public.model_call_outcomes
+trigger append_only_truncate on public.model_calls
+trigger append_only_truncate on public.picture_revisions
+trigger append_only_truncate on public.picture_sets
+trigger append_only_truncate on public.pictures
+trigger append_only_truncate on public.readbacks
+trigger append_only_truncate on public.rendition_line_revisions
+trigger append_only_truncate on public.segment_revisions
+trigger append_only_truncate on public.signatures
+trigger append_only_truncate on public.speaker_changes
+trigger append_only_truncate on public.statement_speaker_namings
+trigger append_only_truncate on public.statement_versions
+trigger certified_with_certificate on public.items
+trigger close_once on public.certifications
+trigger follows_log on public.audit_marks
+trigger forward_only on public.audit_marks
+trigger legal_hold on public.items
+trigger locked on public.readbacks
+trigger locked on public.signatures
+trigger locked on public.statement_speaker_namings
+trigger locked on public.statement_versions
+trigger locked on public.statements
+view public.model_call_log of echoes_owner

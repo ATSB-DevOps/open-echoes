@@ -1,0 +1,94 @@
+# Why a job can fail, in the words that people read: a code and a sentence. A worker has had the content open, so nothing that it
+# says is stored as it is. Its code has to be one of these and its sentence one of those with that code; otherwise the first
+# sentence with that code is taken, and for a code that is not here the one of internal_error. # stands for a number of at most
+# six digits. workers/tests/test_failures.py finds a sentence of the worker that is missing here. The Malay is in
+# web/src/lib/format.ts.
+internal_error Something went wrong while processing this job.
+api_unreachable The server could not be reached.
+api_unreachable The file could not be fetched.
+archive_refused This file unpacks to an unreasonable size and was refused.
+audio_encode_failed The sound could not be prepared for transcription.
+bad_request The export job is missing its data.
+bad_request The server sent a job that the worker does not understand.
+busy Someone else changed this at the same moment. Please try again.
+cancelled The job was cancelled.
+file_damaged This file is damaged and could not be opened.
+file_damaged No subtitles were found in this file.
+file_damaged This PDF is damaged and could not be opened.
+file_damaged This image is damaged and could not be opened.
+file_damaged This page could not be read.
+file_empty This file is empty.
+file_empty This page is empty.
+file_too_complex The file is too large or too complex to process safely.
+file_too_large This file is too large or too long to process.
+file_too_large The file is larger than this server allows.
+file_too_large This file has too many paragraphs to process.
+file_too_large This file has too many subtitles to process.
+file_too_large This page has too much text to process.
+file_too_large This file holds more text than can be processed. Split it and try again.
+file_too_large Text files larger than 32 MB are not supported.
+file_too_large This document has too many paragraphs to process.
+file_too_large Workbooks with more than # filled cells are not supported.
+file_too_large PDF files with more than # pages are not supported.
+file_too_large PDF files with more than # scanned pages are not supported.
+file_too_large Images with more than # pages are not supported.
+file_too_large Presentations with more than # slides are not supported.
+file_too_large This presentation has too much text to process.
+forbidden This job may not use AI.
+http_# The server could not complete this step.
+image_too_large This image has too many pixels to process.
+internal Something went wrong on the server.
+invalid_citations The model did not say where its points come from, so nothing was kept.
+invalid_request The server refused what the worker asked for.
+invalid_result The result is not valid.
+item_disposed This item was disposed of. Its content no longer exists.
+legacy_office This is an old Office file or one protected by a password. Save it as docx, xlsx or pptx without a password and try again.
+macros_refused This file contains macros or active controls. Save it without them and try again.
+media_too_long This recording is longer than what is supported.
+media_too_long Recordings longer than # hours are not supported.
+media_unreadable This file could not be read as audio or video.
+model_billing Google asks for billing to be set up for this key.
+model_busy Google's limit for this key is reached. Echoes will try again.
+model_empty The model gave an empty answer to a text that says something.
+model_error The model stopped before it was finished.
+model_key_refused Google refused the API key. A platform administrator can check it in Settings.
+model_output_invalid The model gave an unusable answer.
+model_output_invalid The model's answer did not have the expected form.
+model_refused Google did not accept the request.
+model_refused Google did not accept the request (http_#).
+model_unavailable Google could not be reached or is not available right now.
+no_audio This file has no sound track, so there is nothing to transcribe.
+no_text No text was found in this file.
+no_text No readable text was found on this page.
+no_times Subtitles can only be made from a recording.
+no_times Subtitles can only be made from a transcript or a translation.
+not_found This does not exist, or you do not have access to it.
+nothing_to_read This item has no text to work with.
+password_protected This file is protected by a password. Remove it and try again.
+policy_denied The rules do not allow this content to be sent to AI.
+policy_denied AI is switched off for this installation.
+policy_denied No Google API key is set.
+policy_denied No Google API key is set. A platform administrator can add one in Settings.
+policy_denied AI is switched off for this department.
+policy_denied This item's classification is above what this department allows to be sent to AI.
+policy_denied The Google key is on the free tier, whose content Google may use. Only public items can be sent.
+policy_denied This department has reached its AI cost limit for today.
+processing_failed The file could not be read. It may be damaged or in an unusual format.
+result_refused A result file was not made in the expected way, so it was not used.
+sandbox_unavailable The processing sandbox could not be started on this server.
+source_hash_mismatch The stored file does not match its recorded SHA-256 value.
+too_large The file is too large.
+translation_incomplete The model left out part of the text even after repeats. Nothing was saved.
+translation_incomplete The model left out # of # segments even after repeats. Nothing was saved.
+unavailable The database does not answer right now. Please try again in a moment.
+unknown_format This export format is not known.
+unknown_format This report format is not known.
+unknown_job_kind This worker does not know how to do this kind of job.
+unsupported_file This type of file is not supported. Use Word, Excel or PowerPoint (docx, xlsx, pptx), PDF, images, text, Markdown, HTML, SRT or VTT.
+upload_corrupted A result file was damaged on its way to storage.
+upload_interrupted The upload was interrupted.
+version_conflict The statement was changed while the draft was being written.
+worker_stopped The worker was stopped while it was doing this job.
+worker_storage The worker has no room to work in.
+xml_refused This file contains XML definitions that are not allowed in Office files.
+protection_unavailable Text protection is unavailable. Echoes will try again.

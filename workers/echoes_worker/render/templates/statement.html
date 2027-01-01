@@ -1,0 +1,99 @@
+{% extends "base.html" %}{% from "macros.html" import facts %}
+{% block style %}
+html { font-family: var(--serif); font-size: 10.5pt; line-height: 1.6; }
+h1, h2, .facts, .lead, .label, .refs, .small, .sig { font-family: var(--sans); }
+.facts { font-size: 9.5pt; line-height: 1.5; }
+.opening, .closing { margin: 6mm 0; white-space: pre-line; }
+.block { margin: 0 0 5mm; }
+/* No grid and no automatic table: both measure text that may break anywhere letter by letter, minutes for a long answer. */
+/* The label is in the first line of the text. As a float beside it, it alone was enough to start an answer on a page, and the
+words went to the next. Placed freely, it is painted after what follows, so copied text is out of order. */
+.line { margin-left: 11mm; } .line .say { display: block; } .line .label { display: inline-block; width: 11mm; margin-left: -11mm; }
+.line + .line { margin-top: 1.2mm; }
+/* A question stays with the start of its answer, and the signatures with what was signed. */
+.line:has(.question) { break-after: avoid; break-inside: avoid; } .say { orphans: 3; widows: 2; } .refs { break-before: avoid; }
+.last { break-after: avoid; } .closing, .end p { break-after: avoid; } .end { break-inside: avoid; }
+.label { font-size: 9pt; font-weight: 600; color: var(--deep); padding-top: 0.6mm; }
+.question { font-weight: 600; }
+.unknown { margin: 1.2mm 0 1mm 11mm; font-family: var(--sans); font-size: 8.5pt; font-weight: 600; color: #7a3e07; background: #fdf3e7; border-left: 2.5pt solid #b45309; padding: 0.8mm 2.5mm; break-before: avoid; }
+.refs { font-size: 7.5pt; color: var(--quiet); margin-left: 11mm; font-variant-numeric: tabular-nums; }
+.signs { display: table; table-layout: fixed; width: 100%; } .again { display: table-header-group; } .again > div { display: table-cell; padding-bottom: 3mm; } .pair { display: table-row; break-inside: avoid; }
+.sig { display: table-cell; box-sizing: border-box; width: 50%; padding: 0 4.5mm 6mm 0; font-size: 9pt; line-height: 1.45; } .sig + .sig { padding: 0 0 6mm 4.5mm; }
+.grid th { font-family: var(--sans); }
+.sig .ink { height: 28mm; padding-bottom: 1mm; box-sizing: border-box; border-bottom: 0.8pt solid var(--ink); display: flex; align-items: flex-end; justify-content: center; margin-bottom: 1.5mm; }
+.noink { font-size: 8pt; color: #7a3e07; overflow-wrap: anywhere; }
+.sig img { image-rendering: pixelated; /* PDF/A forbids asking the reader to smooth pictures */ max-height: 25mm; max-width: 72mm; }
+.origin { border-top: 1.5pt solid var(--deep); margin-top: 8mm; } .origin h2 { margin-top: 4mm; }
+.origin .note { font-family: var(--sans); font-size: 9pt; line-height: 1.5; margin-top: 2mm; } .origin .note p { margin: 0; } .origin .note p + p { margin-top: 1.5mm; }
+.origin > p { break-after: avoid; } .whole { break-inside: avoid; }
+.lock { font-family: var(--sans); font-size: 9pt; line-height: 1.5; break-inside: avoid; }
+.broken { background: #fdecec; border-left-color: #9b1c1c; color: #7f1414; font-weight: 600; font-size: 10.5pt; }
+.returned { font-family: var(--sans); } .returned .who { font-weight: 600; font-size: 10pt; color: #7a3e07; margin-bottom: 1mm; break-after: avoid; }
+.returned .facts { font-size: 8.5pt; } .returned td, .returned th { overflow-wrap: anywhere; } .returned tr { break-inside: avoid; }
+.hand { margin: 1mm 0; font-weight: 600; font-size: 8.5pt; color: #7a3e07; background: #fdf3e7; border-left: 2.5pt solid #b45309; padding: 0.8mm 2.5mm; }
+/* The words of the statement stand beside a line that only this export can draw, between two sentences of ours. */
+.edge { font-family: var(--sans); font-size: 8.5pt; font-weight: 600; color: var(--deep); margin: 0; }
+.edge.from { border-bottom: 1.2pt solid var(--deep); padding-bottom: 1mm; margin-top: 5mm; break-after: avoid; }
+.edge.to { border-top: 1.2pt solid var(--deep); padding-top: 1mm; margin-bottom: 5mm; break-before: avoid; break-after: avoid; }
+/* Each part has its piece of the line, so that no box stands around them all and pages break as they did. */
+.words { border-left: 1.2pt solid var(--deep); margin: 0; padding: 0 0 5mm 5mm; }
+.remark { break-before: avoid; break-after: avoid; break-inside: avoid; }
+.words.opening, .words.head { padding-top: 3mm; }
+.sig .who { font-weight: 600; font-size: 10pt; }
+{% endblock %}
+{% block body %}
+<h1>{{ doc_title }}</h1>
+<p class="lead">{{ status }}{% if supplementary %}<br>{{ supplementary }}{% endif %}</p>
+{% if lock %}<p class="note warn lock{{ ' broken' if broken }}">{{ lock }}</p>{% endif %}
+{% if contradiction %}<p class="note warn lock broken">{{ contradiction }}</p>{% endif %}
+{% if not_final %}<p class="note warn small">{{ not_final }}</p>{% endif %}
+{% if left_out %}<p class="note warn small">{{ left_out }}</p>{% endif %}
+<p class="edge from">{{ t("words_begin") }}</p>
+<div class="words head">{{ facts(header) }}</div>
+{% if opening %}<div class="words opening">{{ opening }}</div>{% endif %}
+{% for b in blocks %}
+<div class="words block{{ ' last' if loop.last and not closing and not readback }}">
+{% if b.type == "qa" %}
+<div class="line"><span class="say question"><span class="label">{{ t("q") }}{{ loop.index }}</span>{{ b.question or "–" }}</span></div>
+<div class="line"><span class="say"><span class="label">{{ t("a") }}{{ loop.index }}</span>{{ b.answer or t("no_answer") }}</span></div>
+{% else %}
+<div class="line"><span class="say"><span class="label">{{ loop.index }}.</span>{{ b.text or "–" }}</span></div>
+{% endif %}
+{% for note in b.notes %}<div class="unknown">{{ note }}</div>{% endfor %}
+{% if b.unknown %}<div class="unknown">{{ t("speaker_unknown") }}</div>{% endif %}
+{% if b.where %}<div class="refs">{{ t("source") }}: {{ b.where }}</div>{% endif %}
+</div>
+{% endfor %}
+{% if closing %}<div class="words closing">{{ closing }}</div>{% endif %}
+<p class="edge to">{{ t("words_end") }}</p>
+{% if closing_note %}<p class="note warn small remark">{{ closing_note }}</p>{% endif %}
+{% if blocks|selectattr("unknown")|list %}<h2>{{ t("legend") }}</h2>
+<p class="small"><b>{{ t("speaker_unknown") }}</b>: {{ t("legend_speaker_unknown") }}</p>{% endif %}
+<div class="end">
+{% if readback %}
+<h2>{{ t("readback") }}</h2>
+<p>{{ readback }} {{ confirmed }}</p>
+{% if corrections %}<table class="grid fixed"><caption class="small" style="text-align:left">{{ t("corrections") }}</caption><thead><tr><th scope="col" style="width:16mm">{{ t("block") }}</th><th scope="col">{{ t("before") }}</th><th scope="col">{{ t("after") }}</th></tr></thead>
+<tbody>{% for c in corrections %}<tr><td>{{ c.number }}</td><td class="say">{{ c.before or "–" }}</td><td class="say">{{ c.after or "–" }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% endif %}
+<h2>{{ t("signatures") }}</h2>
+{% if signatures %}<div class="signs"><div class="again small"><div>{{ signed_text }}</div><div></div></div>{% for two in signatures|batch(2) %}<div class="pair">{% for g in two %}<div class="sig"><div class="ink">{% if g.unseen %}<span class="noink">{{ g.unseen }}</span>{% else %}<img src="data:image/png;base64,{{ g.image }}" alt="{{ g.method }}: {{ g.name }}">{% endif %}</div><div class="who">{{ g.name }}</div><div>{{ g.role }} · {{ g.method }}</div><div class="small">{{ g.when }}</div>{% if g.hand %}<div class="{{ 'small' if g.hand == 'hand_true' else 'hand' }}">{{ t(g.hand) }}</div>{% endif %}<div class="small">{{ g.consent }}</div></div>{% endfor %}{% if two|length == 1 %}<div class="sig"></div>{% endif %}</div>{% endfor %}</div>
+{% else %}<p>{{ t("no_signatures") }}</p>{% endif %}
+</div>
+{% if alerts %}<div class="origin"><h2>{{ t("warnings") }}</h2>
+<p class="small">{{ alerts_lead }}</p>
+<div class="note warn">{% for w in alerts %}<p>{{ w.text }} <span class="small">{{ w.answer }}</span></p>{% endfor %}</div></div>{% endif %}
+{% if dropped or traces %}<div class="origin"><h2>{{ traces_title }}</h2>
+<p class="small">{{ t("traces_lead") }}</p>
+{% if dropped %}<div class="note warn"><p>{{ dropped }}</p></div>{% endif %}
+{% for r in traces %}<div class="note warn returned whole"><p class="who">{{ r.title }}</p>{{ facts(r.rows) }}</div>
+{% endfor %}</div>{% endif %}
+<h2>{{ t("integrity") }}</h2>
+{% if lock %}<p class="note warn lock{{ ' broken' if broken }}">{{ lock }}</p>{% endif %}
+{{ facts(record) }}
+{% if ai_note %}<p class="small" style="margin-top:3mm">{{ ai_note }}</p>{% endif %}
+{% if sent_back %}<h2>{{ t("sent_back") }}</h2>
+<p class="small">{{ t("sent_back_lead") }}</p>
+{% for r in sent_back %}<div class="note warn returned"><p class="who">{{ r.title }}</p>{{ facts(r.rows) }}</div>
+{% endfor %}{% endif %}
+{% endblock %}

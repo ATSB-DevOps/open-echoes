@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "macros.html" import facts %}
+{% block style %}
+.blank td { height: 9mm; border-bottom: 0.8pt solid var(--ink); } .blank th { width: 58mm; font-weight: 400; color: var(--quiet); vertical-align: bottom; padding: 0 4mm 1mm 0; }
+.blank { break-inside: avoid; }
+{% endblock %}
+{% block body %}
+<h1>{{ title }}</h1>
+{% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
+{% if warning %}<p class="note warn">{{ warning }}</p>{% endif %}
+{% for part in parts %}
+<h2>{{ part.title }}</h2>
+{% for text in part.get("texts") or [] %}<p>{{ text }}</p>{% endfor %}
+{% if part.get("notes") %}<div class="note warn">{% for w in part.notes %}<p class="alert">{{ w.text }} <span class="small">{{ w.answer }}</span></p>{% endfor %}</div>{% endif %}
+{% if part.get("rows") %}{{ facts(part.rows) }}{% endif %}
+{% if part.get("blanks") %}<table class="blank">{% for name in part.blanks %}<tr><th scope="row">{{ name }}</th><td></td></tr>{% endfor %}</table>{% endif %}
+{% endfor %}
+{% endblock %}

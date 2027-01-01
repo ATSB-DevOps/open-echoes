@@ -1,0 +1,1 @@
+../workers/echoes_worker/spelled.py

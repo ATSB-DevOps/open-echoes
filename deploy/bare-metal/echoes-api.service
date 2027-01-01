@@ -1,0 +1,36 @@
+[Unit]
+Description=Echoes API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=echoes
+Group=echoes
+EnvironmentFile=/etc/echoes/echoes.env
+LoadCredential=pii_secret:/etc/echoes/secrets/pii_secret
+Environment=ECHOES_PII_SECRET_FILE=%d/pii_secret
+# Memory of large requests (sound for Google) goes back to the system at once instead of staying with the process.
+Environment=MALLOC_MMAP_THRESHOLD_=1048576
+ExecStart=/opt/echoes/bin/echoes-api
+Restart=on-failure
+RestartSec=3
+StateDirectory=echoes echoes-heads
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/echoes
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

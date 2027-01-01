@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check an Echoes evidence pack / Semak pakej bukti Echoes</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; background: #fff; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; margin-top: 2.5rem; } li { margin: .5rem 0; } dt { font-weight: 600; margin-top: 1rem; } dd { margin: 0; }
+code { overflow-wrap: anywhere; background: #f2f2f2; padding: .1rem .3rem; } a { color: #0b57a4; }
+@media (prefers-color-scheme: dark) { body { background: #161616; color: #eee; } code { background: #2a2a2a; } a { color: #8ab8ff; } }
+</style>
+</head>
+<body>
+<h1>Check an Echoes evidence pack</h1>
+<p>An evidence pack is a ZIP file. It holds a checker of its own, but whoever forges a pack can forge that one too. Use the checker from this page.</p>
+<ol>
+<li>Make sure that this page is the one of the organisation that gave you the pack. Type its address yourself, from a letter or its website, and not from the pack or the message that came with it.</li>
+<li>Download one of the two checkers. The page works in any browser, also without a network. The program needs Python 3.8 or newer: <code>python3 -I verify.py pack.zip FINGERPRINT</code></li>
+<li>Ask the organisation for the fingerprint of its key another way, for example by telephone, and compare it with the one below. Enter it in the checker.</li>
+</ol>
+<dl>
+<dt>Fingerprint of the key that signs here</dt><dd><code>{FINGERPRINT}</code></dd>
+<dt><a href="VERIFY.html" download="VERIFY.html">VERIFY.html</a> (<a href="VERIFY.html">open it here</a>), SHA-256</dt><dd><code>{HTML_SHA256}</code></dd>
+<dt><a href="verify.py" download="verify.py">verify.py</a>, SHA-256</dt><dd><code>{PY_SHA256}</code></dd>
+</dl>
+<p>The SHA-256 of a file you have: <code>sha256sum verify.py</code> on Linux, <code>shasum -a 256 verify.py</code> on a Mac, <code>certutil -hashfile verify.py SHA256</code> on Windows. The checkers can change when Echoes is updated. The fingerprint stays.</p>
+<section lang="ms">
+<h2>Semak pakej bukti Echoes</h2>
+<p>Pakej bukti ialah fail ZIP. Pakej itu mengandungi penyemaknya sendiri, tetapi sesiapa yang memalsukan pakej boleh memalsukan penyemak itu juga. Gunakan penyemak daripada halaman ini.</p>
+<ol>
+<li>Pastikan halaman ini milik organisasi yang memberikan pakej kepada anda. Taip sendiri alamatnya daripada surat atau laman webnya, bukan daripada pakej atau mesej yang disertakan.</li>
+<li>Muat turun salah satu penyemak di atas. Halaman VERIFY.html berfungsi dalam mana-mana pelayar, juga tanpa rangkaian. Program verify.py memerlukan Python 3.8 atau lebih baharu.</li>
+<li>Minta cap jari digital kunci daripada organisasi itu melalui cara lain, contohnya telefon, dan bandingkan dengan yang di atas. Masukkan cap jari digital itu dalam penyemak.</li>
+</ol>
+</section>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily backup of Echoes
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=10m
+# Makes up for a time at which the server was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

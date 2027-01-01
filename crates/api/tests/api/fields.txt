@@ -1,0 +1,915 @@
+# Every field that a paper for evidence prints or exports. Written from CONTRACT.md, section 34; tests/api/fields.rs makes each of these
+# papers, and fails for a field that is not here and for a line that no paper has. It then changes every source that is said to be
+# compared, one after the other, past Echoes, and expects that each paper with it is not made or says so.
+#
+# papers | field | source | compared with
+#
+# papers    transcript: all formats of it; rendition: translation, summary, extraction; section90a: the sheet; disposal: the certificate;
+#           pack: what the papers inside a pack are made from; NAME.json: that file of a pack; report KIND
+# field     with ? before it: only some records have it, and none in the test. Its place: names with dots, [] for each of a list, * for names that are data. Of a report: a figure, or table: column
+# source    table.column, for sealed and JSON columns with the place in it; "rows of": how many there are; with " = ": what the test puts
+#           there; several with "; "; in brackets: not from a table
+# compared  mark: the mark of that record in the log (CONTRACT, section 34); log: an entry of the log, by its action; certificate: the signed
+#           certificate of disposal; lock: the signed document of a locked statement; chains: the check of the whole log;
+#           hash: a hash under a signature; not compared: and why. That names are those of today is said in the contract.
+
+# Papers and what goes into a pack
+transcript, rendition, statement, section90a, disposal, pack, manifest.json | app_version | (made with the paper) | not compared: it is about the paper
+transcript, rendition, statement | audit_check | (null) | not compared: null, for this paper says nothing about the logs
+section90a, disposal, pack, manifest.json | audit_check.checked_at | (made with the paper) | not compared: the time of the check itself
+section90a, disposal, pack, manifest.json | audit_check.department.broken_at | audit_log.actor | chains
+section90a, disposal, pack, manifest.json | audit_check.department.problem | audit_log.actor | chains
+section90a, disposal, pack, manifest.json | audit_check.department.valid | audit_log.actor | chains
+section90a, disposal, pack, manifest.json | audit_check.platform.broken_at | audit_log.actor | chains
+section90a, disposal, pack, manifest.json | audit_check.platform.problem | audit_log.actor | chains
+section90a, disposal, pack, manifest.json | audit_check.platform.valid | audit_log.actor | chains
+transcript, rendition, statement, section90a, disposal, pack, item.json, manifest.json | department | departments.name | not compared: a name of today, the id is in the chain of the log
+disposal | disposal.blobs | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.disposed_at | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.disposed_by | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.disposed_by_id | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.files_removed | (the disk) | not compared: looked up on the disk when the paper is made
+disposal | disposal.key_destroyed | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.reason | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.renditions | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.retention_until | disposals.certificate = certificate || ' '; items.retention_until | certificate, whose hash is in log item.disposed
+disposal | disposal.segments | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+disposal | disposal.statements | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+section90a, pack | evidence.checkpoint_at | audit_checkpoints.at_ms | chains
+section90a, pack | evidence.hosts[] | model_calls.host | mark call
+section90a, pack | evidence.model_calls | rows of model_calls | mark call
+section90a, pack | evidence.model_names[] | model_calls.model | mark call
+section90a, pack | evidence.revisions | rows of segment_revisions | mark pass
+transcript, rendition, statement, section90a, disposal, pack, manifest.json | format | (made with the paper) | not compared: it is about the paper
+transcript, rendition, statement, section90a, disposal, pack, manifest.json | generated_at | (made with the paper) | not compared: who asked for the paper, and when
+transcript, rendition, statement, section90a, disposal, pack, manifest.json | generated_by | (made with the paper) | not compared: who asked for the paper, and when
+transcript, rendition, statement, section90a, pack | item.capture.ended_at | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.ended_by | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.missing[].at_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.missing[].end_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.missing[].reason | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.missing[].start_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.missing_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.paused_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.reason | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.reported_by | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.capture.started_at | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+transcript, rendition, statement, section90a, pack | item.certified_at | items.certified_at | mark item
+transcript, rendition, statement, section90a, pack | item.certified_by | items.certified_by | mark item (who, not how they are called)
+disposal | item.classification | disposals.certificate = certificate || ' '; items.classification = 'restricted' | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.classification | items.classification = 'restricted' | mark item
+disposal | item.classification_label.en | disposals.certificate = certificate || ' '; items.classification = 'restricted' | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.classification_label.en | items.classification = 'restricted' | mark item
+disposal | item.classification_label.ms | disposals.certificate = certificate || ' '; items.classification = 'restricted' | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.classification_label.ms | items.classification = 'restricted' | mark item
+disposal | item.created_at | disposals.certificate = certificate || ' '; items.created_at | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.created_at | items.created_at | mark item
+transcript, rendition, statement, section90a, pack | item.duration_ms | items.duration_ms | mark item
+transcript, rendition, statement, section90a, pack | item.filename | items.filename_sealed | mark item
+disposal | item.id | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.id | items.id | not compared: the key, the log and all records hang on it, so nothing is found under another one
+disposal | item.kind | disposals.certificate = certificate || ' '; items.kind | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.kind | items.kind | mark item
+transcript, rendition, statement, section90a, pack | item.languages[] | items.languages_detected | mark item
+transcript, rendition, statement, section90a, pack | item.mime | items.mime | mark item
+disposal | item.sha256 | disposals.certificate = certificate || ' '; items.sha256 | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.sha256 | items.sha256 | log item.created, item.stored
+disposal | item.size | disposals.certificate = certificate || ' '; items.size | certificate, whose hash is in log item.disposed
+transcript, rendition, statement, section90a, pack | item.size | items.size | log item.created, item.stored
+transcript, rendition, statement, section90a, pack | item.title | items.title_sealed | mark item
+transcript, rendition, statement, section90a, disposal, pack | locale | (made with the paper) | not compared: who asked for the paper, and when
+transcript, rendition, statement, section90a, disposal, pack, item.json, manifest.json | organisation | settings.value | not compared: a name of today
+rendition | rendition.created_at | renditions.created_at | mark rendition
+rendition | rendition.discarded | renditions.content_sealed discarded | mark rendition
+rendition | rendition.entities[].segment_ids[] | renditions.content_sealed entities[].segment_ids[] | mark rendition
+rendition | rendition.entities[].type | renditions.content_sealed entities[].type | mark rendition
+rendition | rendition.entities[].text | renditions.content_sealed entities[].text | mark rendition
+rendition | rendition.error | (null) | not compared: always null, because only what is finished is exported
+rendition | rendition.gaps[].question | renditions.content_sealed gaps[].question | mark rendition
+rendition | rendition.gaps[].why | renditions.content_sealed gaps[].why | mark rendition
+rendition | rendition.id | renditions.id = gen_random_uuid() | mark rendition
+rendition | rendition.invented | renditions.content_sealed invented | mark rendition
+rendition | rendition.item_id | renditions.item_id | mark rendition
+rendition | rendition.kind | renditions.kind | mark rendition
+rendition | rendition.language | renditions.language | mark rendition
+rendition | rendition.model | renditions.model | mark rendition
+rendition | rendition.model_calls[].at | model_calls.created_at | mark call
+rendition | rendition.model_calls[].host | model_calls.host | mark call
+rendition | rendition.model_calls[].id | renditions.model_call_ids = '{}' | mark rendition
+rendition | rendition.model_calls[].model | model_calls.model | mark call
+rendition | rendition.model_calls[].prompt_id | model_calls.prompt_id | mark call
+rendition | rendition.model_calls[].prompt_version | model_calls.prompt_version | mark call
+rendition | rendition.model_calls[].purpose | model_calls.purpose | mark call
+rendition | rendition.numbers_differ[] | renditions.content_sealed numbers_differ[] | mark rendition
+rendition | rendition.points[].segment_ids[] | renditions.content_sealed points[].segment_ids[] | mark rendition
+rendition | rendition.points[].text | renditions.content_sealed points[].text | mark rendition
+rendition | rendition.segments[].edited | rendition_segments.edited | mark rendition
+rendition | rendition.segments[].revision | rendition_segments.revision | mark rendition
+rendition | rendition.segments[].segment_id | rendition_segments.segment_id = gen_random_uuid() | mark rendition
+rendition | rendition.segments[].source_revision | rendition_segments.source_revision | mark rendition
+rendition | rendition.segments[].stale | rendition_segments.source_revision | mark rendition
+rendition | rendition.segments[].text | rendition_segments.machine_sealed; rendition_segments.text_sealed | mark rendition
+rendition | rendition.stale | rendition_segments.source_revision | mark rendition
+rendition | rendition.status | renditions.status = 'failed' | mark rendition
+disposal | segments | (nothing) | not compared: always empty, for the content is gone
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].edited | segments.edited | mark signs
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].end_ms | segments.end_ms | mark pass
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].flags[] | segments.flags | mark signs
+transcript, rendition, statement, section90a, pack | segments[].id | segments.id = gen_random_uuid() | mark pass
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].idx | segments.idx | mark pass
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].language | segments.language | mark pass
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].locator | segments.locator | mark pass
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].revision | segments.revision | mark pass
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].speaker | segments.speaker | mark pass
+transcript, rendition, statement, section90a, pack, revisions.json | segments[].start_ms | segments.start_ms | mark pass
+transcript, rendition, statement, section90a, pack | segments[].text | segment_revisions.text_sealed | mark pass
+transcript, rendition, statement, section90a, pack | segments[].words[].alt | segment_revisions.words_sealed [].alt | mark signs
+transcript, rendition, statement, section90a, pack | segments[].words[].alt_from | segment_revisions.words_sealed [].alt_from | mark signs
+transcript, rendition, statement, section90a, pack | segments[].words[].d | segment_revisions.words_sealed [].d | mark signs
+transcript, rendition, statement, section90a, pack | segments[].words[].e | segment_revisions.words_sealed [].e | mark signs
+transcript, rendition, statement, section90a, pack | segments[].words[].s | segment_revisions.words_sealed [].s | mark signs
+transcript, rendition, statement, section90a, pack | segments[].words[].t | segment_revisions.words_sealed [].t | mark signs
+disposal | speakers | (nothing) | not compared: always empty, for the content is gone
+statement | statement.blocks[].answer | statement_versions.content_sealed blocks[].answer | mark statement
+statement | statement.blocks[].id | statement_versions.content_sealed blocks[].id | mark statement
+statement | statement.blocks[].origin | statement_versions.content_sealed blocks[].origin | mark statement
+statement | statement.blocks[].question | statement_versions.content_sealed blocks[].question | mark statement
+statement | statement.blocks[].segment_ids[] | statement_versions.content_sealed blocks[].segment_ids[] | mark statement
+statement | statement.blocks[].speaker_confirmed.at | statement_versions.content_sealed blocks[].speaker_confirmed.at | mark statement
+statement | statement.blocks[].speaker_confirmed.by.id | statement_versions.content_sealed blocks[].speaker_confirmed.by | mark statement
+statement | statement.blocks[].speaker_confirmed.by.name | users.display_name | not compared: the id beside it is
+statement | statement.blocks[].speaker_confirmed.how | statement_versions.content_sealed blocks[].speaker_confirmed.how | mark statement
+statement | statement.blocks[].speaker_unknown | segments.speaker | mark pass
+statement | statement.blocks[].text | statement_versions.content_sealed blocks[].text | mark statement
+statement | statement.blocks[].type | statement_versions.content_sealed blocks[].type | mark statement
+statement | statement.classification | items.classification = 'restricted' | mark item
+statement | statement.content_sha256 | statement_versions.content_sealed blocks[].id | mark statement
+statement | statement.gaps[].question | statement_versions.content_sealed gaps[].question | mark statement
+statement | statement.gaps[].why | statement_versions.content_sealed gaps[].why | mark statement
+statement | statement.header.* | statement_versions.content_sealed header.* | mark statement
+statement | statement.id | statements.id = gen_random_uuid() | mark statement
+statement | statement.interpreter_dropped[] | readbacks.method = 'officer_read' | mark statement
+statement | statement.item_id | statements.item_id | mark statement
+statement | statement.item_title | items.title_sealed | mark item
+statement | statement.language | statements.language | mark statement
+statement | statement.last_edited_by.id | statements.last_edited_by | mark statement
+statement | statement.last_edited_by.name | users.display_name | not compared: the id beside it is
+statement | statement.lock_valid | statements.lock_signature | lock
+statement | statement.locked_at | statements.locked_at | mark statement
+statement | statement.marks_removed[].at | statement_versions.content_sealed marks_removed[].at | mark statement
+statement | statement.marks_removed[].block_id | statement_versions.content_sealed marks_removed[].block_id | mark statement
+statement | statement.marks_removed[].by.id | statement_versions.content_sealed marks_removed[].by | mark statement
+statement | statement.marks_removed[].by.name | users.display_name | not compared: the id beside it is
+statement | statement.marks_removed[].confirmed | statement_versions.content_sealed marks_removed[].confirmed | mark statement
+statement | statement.marks_removed[].how | statement_versions.content_sealed marks_removed[].how | mark statement
+statement | statement.marks_removed[].moved_to | statement_versions.content_sealed marks_removed[].moved_to | mark statement
+statement | statement.marks_removed[].segment_ids[] | statement_versions.content_sealed marks_removed[].segment_ids[] | mark statement
+statement | statement.marks_removed[].version | statement_versions.content_sealed marks_removed[].version | mark statement
+statement | statement.other_unlocked[].id | statements.id = gen_random_uuid() | mark statement
+statement | statement.other_unlocked[].language | statements.language | mark statement
+statement | statement.other_unlocked[].status | statements.status = 'signed' | mark statement
+statement | statement.other_unlocked[].template_name | statements.template name | mark statement
+statement | statement.other_unlocked[].version | statements.version | mark statement
+statement | statement.other_unlocked_at_lock[].id | statements.lock_document_sealed | lock
+statement | statement.other_unlocked_at_lock[].language | statements.lock_document_sealed | lock
+statement | statement.other_unlocked_at_lock[].status | statements.lock_document_sealed | lock
+statement | statement.other_unlocked_at_lock[].template_name | statements.lock_document_sealed | lock
+statement | statement.other_unlocked_at_lock[].version | statements.lock_document_sealed | lock
+statement | statement.readback.at | readbacks.created_at | mark statement
+statement | statement.readback.by.id | readbacks.recorded_by | mark statement
+statement | statement.readback.by.name | users.display_name | not compared: the id beside it is
+statement | statement.readback.confirmed | readbacks.detail_sealed confirmed | mark statement
+statement | statement.readback.corrections | readbacks.detail_sealed corrections[].after | mark statement
+statement | statement.readback.interpreter_name | readbacks.detail_sealed interpreter_name | mark statement
+statement | statement.readback.language | readbacks.language | mark statement
+statement | statement.readback.method | readbacks.method | mark statement
+statement | statement.returned_reason | statements.returned_reason_sealed | mark statement
+statement | statement.sent_back[].at | statement_versions.created_at | mark statement
+statement | statement.sent_back[].by.id | statement_versions.author_id | mark statement
+statement | statement.sent_back[].by.name | users.display_name | not compared: the id beside it is
+statement | statement.sent_back[].code | statement_versions.reason_sealed | mark statement
+statement | statement.sent_back[].content_sha256 | statement_versions.sha256 | mark statement
+statement | statement.sent_back[].readback.at | readbacks.created_at | mark statement
+statement | statement.sent_back[].readback.by.id | readbacks.recorded_by | mark statement
+statement | statement.sent_back[].readback.by.name | users.display_name | not compared: the id beside it is
+statement | statement.sent_back[].readback.confirmed | readbacks.detail_sealed confirmed | mark statement
+statement | statement.sent_back[].readback.corrections[].after | readbacks.detail_sealed corrections[].after | mark statement
+statement | statement.sent_back[].readback.corrections[].before | readbacks.detail_sealed corrections[].before | mark statement
+statement | statement.sent_back[].readback.corrections[].block_id | readbacks.detail_sealed corrections[].block_id | mark statement
+statement | statement.sent_back[].readback.interpreter_name | readbacks.detail_sealed interpreter_name | mark statement
+statement | statement.sent_back[].readback.language | readbacks.language | mark statement
+statement | statement.sent_back[].readback.method | readbacks.method | mark statement
+statement | statement.sent_back[].reason | statement_versions.reason_sealed | mark statement
+statement | statement.sent_back[].signatures[].consent_text | signatures.detail_sealed consent_text | mark statement
+statement | statement.sent_back[].signatures[].handed_over | signatures.handed_over | mark statement
+statement | statement.sent_back[].signatures[].id | signatures.id = gen_random_uuid() | mark statement
+statement | statement.sent_back[].signatures[].image_png_base64 | signatures.detail_sealed image_png_base64 | mark statement
+statement | statement.sent_back[].signatures[].method | signatures.method | mark statement
+statement | statement.sent_back[].signatures[].recorded_by.id | signatures.recorded_by | mark statement
+statement | statement.sent_back[].signatures[].recorded_by.name | users.display_name | not compared: the id beside it is
+statement | statement.sent_back[].signatures[].signed_at | signatures.created_at | mark statement
+statement | statement.sent_back[].signatures[].signer_name | signatures.detail_sealed signer_name | mark statement
+statement | statement.sent_back[].signatures[].signer_role | signatures.signer_role | mark statement
+statement | statement.sent_back[].signer | statement_versions.reason_sealed | mark statement
+statement | statement.sent_back[].version | statement_versions.version | mark statement
+statement | statement.sha256 | statements.sha256 | mark statement
+statement | statement.signatures[].consent_text | signatures.detail_sealed consent_text | mark statement
+statement | statement.signatures[].handed_over | signatures.handed_over | mark statement
+statement | statement.signatures[].id | signatures.id = gen_random_uuid() | mark statement
+statement | statement.signatures[].image_png_base64 | signatures.detail_sealed image_png_base64 | mark statement
+statement | statement.signatures[].method | signatures.method | mark statement
+statement | statement.signatures[].recorded_by.id | signatures.recorded_by | mark statement
+statement | statement.signatures[].recorded_by.name | users.display_name | not compared: the id beside it is
+statement | statement.signatures[].signed_at | signatures.created_at | mark statement
+statement | statement.signatures[].signer_name | signatures.detail_sealed signer_name | mark statement
+statement | statement.signatures[].signer_role | signatures.signer_role | mark statement
+statement | statement.signed_without_handover | signatures.handed_over = false | mark statement
+statement | statement.speaker_named[].at | statement_speaker_namings.created_at | mark statement
+statement | statement.speaker_named[].block_ids[] | statement_speaker_namings.block_ids | mark statement
+statement | statement.speaker_named[].by.id | statement_speaker_namings.named_by | mark statement
+statement | statement.speaker_named[].by.name | users.display_name | not compared: the id beside it is
+statement | statement.speaker_named[].segment_id | statement_speaker_namings.segment_id | mark statement
+statement | statement.speaker_named[].speaker | statement_speaker_namings.speaker | mark statement
+statement | statement.speaker_named[].version | statement_speaker_namings.version | mark statement
+statement | statement.status | statements.status = 'signed' | mark statement
+statement | statement.supplementary_to | statements.supplementary_to | mark statement
+statement | statement.template.built_in | statements.template built_in | mark statement
+statement | statement.template.closing | statements.template closing | mark statement
+statement | statement.template.department_id | statements.template department_id | mark statement
+statement | statement.template.header_fields[].key | statements.template header_fields[].key | mark statement
+statement | statement.template.header_fields[].label | statements.template header_fields[].label | mark statement
+statement | statement.template.header_fields[].required | statements.template header_fields[].required | mark statement
+statement | statement.template.id | statements.template id | mark statement
+statement | statement.template.language | statements.template language | mark statement
+statement | statement.template.name | statements.template name | mark statement
+statement | statement.template.opening | statements.template opening | mark statement
+statement | statement.template.style | statements.template style | mark statement
+statement | statement.version | statements.version | mark statement
+pack | statements[].blocks[].answer | statement_versions.content_sealed blocks[].answer | mark statement
+pack | statements[].blocks[].id | statement_versions.content_sealed blocks[].id | mark statement
+pack | statements[].blocks[].origin | statement_versions.content_sealed blocks[].origin | mark statement
+pack | statements[].blocks[].question | statement_versions.content_sealed blocks[].question | mark statement
+pack | statements[].blocks[].segment_ids[] | statement_versions.content_sealed blocks[].segment_ids[] | mark statement
+pack | statements[].blocks[].speaker_confirmed.at | statement_versions.content_sealed blocks[].speaker_confirmed.at | mark statement
+pack | statements[].blocks[].speaker_confirmed.by.id | statement_versions.content_sealed blocks[].speaker_confirmed.by | mark statement
+pack | statements[].blocks[].speaker_confirmed.by.name | users.display_name | not compared: the id beside it is
+pack | statements[].blocks[].speaker_confirmed.how | statement_versions.content_sealed blocks[].speaker_confirmed.how | mark statement
+pack | statements[].blocks[].speaker_unknown | segments.speaker | mark pass
+pack | statements[].blocks[].text | statement_versions.content_sealed blocks[].text | mark statement
+pack | statements[].blocks[].type | statement_versions.content_sealed blocks[].type | mark statement
+pack | statements[].classification | items.classification = 'restricted' | mark item
+pack, statements.json | statements[].content_sha256 | statement_versions.content_sealed blocks[].id | mark statement
+pack | statements[].gaps[].question | statement_versions.content_sealed gaps[].question | mark statement
+pack | statements[].gaps[].why | statement_versions.content_sealed gaps[].why | mark statement
+pack | statements[].header.* | statement_versions.content_sealed header.* | mark statement
+pack, statements.json | statements[].id | statements.id = gen_random_uuid() | mark statement
+pack, statements.json | statements[].interpreter_dropped[] | readbacks.method = 'officer_read' | mark statement
+pack | statements[].item_id | statements.item_id | mark statement
+pack | statements[].item_title | items.title_sealed | mark item
+pack, statements.json | statements[].language | statements.language | mark statement
+pack, statements.json | statements[].last_edited_by.id | statements.last_edited_by | mark statement
+pack, statements.json | statements[].last_edited_by.name | users.display_name | not compared: the id beside it is
+pack, statements.json | statements[].lock_valid | statements.lock_signature | lock
+pack, statements.json | statements[].locked_at | statements.locked_at | mark statement
+pack, statements.json | statements[].marks_removed[].at | statement_versions.content_sealed marks_removed[].at | mark statement
+pack, statements.json | statements[].marks_removed[].block_id | statement_versions.content_sealed marks_removed[].block_id | mark statement
+pack, statements.json | statements[].marks_removed[].by.id | statement_versions.content_sealed marks_removed[].by | mark statement
+pack, statements.json | statements[].marks_removed[].by.name | users.display_name | not compared: the id beside it is
+pack, statements.json | statements[].marks_removed[].confirmed | statement_versions.content_sealed marks_removed[].confirmed | mark statement
+pack, statements.json | statements[].marks_removed[].how | statement_versions.content_sealed marks_removed[].how | mark statement
+pack, statements.json | statements[].marks_removed[].moved_to | statement_versions.content_sealed marks_removed[].moved_to | mark statement
+pack, statements.json | statements[].marks_removed[].segment_ids[] | statement_versions.content_sealed marks_removed[].segment_ids[] | mark statement
+pack, statements.json | statements[].marks_removed[].version | statement_versions.content_sealed marks_removed[].version | mark statement
+pack | statements[].other_unlocked[].id | statements.id = gen_random_uuid() | mark statement
+pack | statements[].other_unlocked[].language | statements.language | mark statement
+pack | statements[].other_unlocked[].status | statements.status = 'signed' | mark statement
+pack | statements[].other_unlocked[].template_name | statements.template name | mark statement
+pack | statements[].other_unlocked[].version | statements.version | mark statement
+pack | statements[].other_unlocked_at_lock[].id | statements.lock_document_sealed | lock
+pack | statements[].other_unlocked_at_lock[].language | statements.lock_document_sealed | lock
+pack | statements[].other_unlocked_at_lock[].status | statements.lock_document_sealed | lock
+pack | statements[].other_unlocked_at_lock[].template_name | statements.lock_document_sealed | lock
+pack | statements[].other_unlocked_at_lock[].version | statements.lock_document_sealed | lock
+pack | statements[].readback.at | readbacks.created_at | mark statement
+pack | statements[].readback.by.id | readbacks.recorded_by | mark statement
+pack | statements[].readback.by.name | users.display_name | not compared: the id beside it is
+pack | statements[].readback.confirmed | readbacks.detail_sealed confirmed | mark statement
+pack | statements[].readback.corrections | readbacks.detail_sealed corrections[].after | mark statement
+pack | statements[].readback.interpreter_name | readbacks.detail_sealed interpreter_name | mark statement
+pack | statements[].readback.language | readbacks.language | mark statement
+pack | statements[].readback.method | readbacks.method | mark statement
+pack, statements.json | statements[].returned_reason | statements.returned_reason_sealed | mark statement
+pack, statements.json | statements[].sent_back[].at | statement_versions.created_at | mark statement
+pack, statements.json | statements[].sent_back[].by.id | statement_versions.author_id | mark statement
+pack, statements.json | statements[].sent_back[].by.name | users.display_name | not compared: the id beside it is
+pack, statements.json | statements[].sent_back[].code | statement_versions.reason_sealed | mark statement
+pack, statements.json | statements[].sent_back[].content_sha256 | statement_versions.sha256 | mark statement
+pack, statements.json | statements[].sent_back[].readback.at | readbacks.created_at | mark statement
+pack, statements.json | statements[].sent_back[].readback.by.id | readbacks.recorded_by | mark statement
+pack, statements.json | statements[].sent_back[].readback.by.name | users.display_name | not compared: the id beside it is
+pack, statements.json | statements[].sent_back[].readback.confirmed | readbacks.detail_sealed confirmed | mark statement
+pack, statements.json | statements[].sent_back[].readback.corrections[].after | readbacks.detail_sealed corrections[].after | mark statement
+pack, statements.json | statements[].sent_back[].readback.corrections[].before | readbacks.detail_sealed corrections[].before | mark statement
+pack, statements.json | statements[].sent_back[].readback.corrections[].block_id | readbacks.detail_sealed corrections[].block_id | mark statement
+pack, statements.json | statements[].sent_back[].readback.interpreter_name | readbacks.detail_sealed interpreter_name | mark statement
+pack, statements.json | statements[].sent_back[].readback.language | readbacks.language | mark statement
+pack, statements.json | statements[].sent_back[].readback.method | readbacks.method | mark statement
+pack, statements.json | statements[].sent_back[].reason | statement_versions.reason_sealed | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].consent_text | signatures.detail_sealed consent_text | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].handed_over | signatures.handed_over | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].id | signatures.id = gen_random_uuid() | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].image_png_base64 | signatures.detail_sealed image_png_base64 | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].method | signatures.method | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].recorded_by.id | signatures.recorded_by | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].recorded_by.name | users.display_name | not compared: the id beside it is
+pack, statements.json | statements[].sent_back[].signatures[].signed_at | signatures.created_at | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].signer_name | signatures.detail_sealed signer_name | mark statement
+pack, statements.json | statements[].sent_back[].signatures[].signer_role | signatures.signer_role | mark statement
+pack, statements.json | statements[].sent_back[].signer | statement_versions.reason_sealed | mark statement
+pack, statements.json | statements[].sent_back[].version | statement_versions.version | mark statement
+pack, statements.json | statements[].sha256 | statements.sha256 | mark statement
+pack, statements.json | statements[].signatures[].consent_text | signatures.detail_sealed consent_text | mark statement
+pack, statements.json | statements[].signatures[].handed_over | signatures.handed_over | mark statement
+pack, statements.json | statements[].signatures[].id | signatures.id = gen_random_uuid() | mark statement
+pack, statements.json | statements[].signatures[].image_png_base64 | signatures.detail_sealed image_png_base64 | mark statement
+pack, statements.json | statements[].signatures[].method | signatures.method | mark statement
+pack, statements.json | statements[].signatures[].recorded_by.id | signatures.recorded_by | mark statement
+pack, statements.json | statements[].signatures[].recorded_by.name | users.display_name | not compared: the id beside it is
+pack, statements.json | statements[].signatures[].signed_at | signatures.created_at | mark statement
+pack, statements.json | statements[].signatures[].signer_name | signatures.detail_sealed signer_name | mark statement
+pack, statements.json | statements[].signatures[].signer_role | signatures.signer_role | mark statement
+pack, statements.json | statements[].signed_without_handover | signatures.handed_over = false | mark statement
+pack, statements.json | statements[].speaker_named[].at | statement_speaker_namings.created_at | mark statement
+pack, statements.json | statements[].speaker_named[].block_ids[] | statement_speaker_namings.block_ids | mark statement
+pack, statements.json | statements[].speaker_named[].by.id | statement_speaker_namings.named_by | mark statement
+pack, statements.json | statements[].speaker_named[].by.name | users.display_name | not compared: the id beside it is
+pack, statements.json | statements[].speaker_named[].segment_id | statement_speaker_namings.segment_id | mark statement
+pack, statements.json | statements[].speaker_named[].speaker | statement_speaker_namings.speaker | mark statement
+pack, statements.json | statements[].speaker_named[].version | statement_speaker_namings.version | mark statement
+pack, statements.json | statements[].status | statements.status = 'signed' | mark statement
+pack, statements.json | statements[].supplementary_to | statements.supplementary_to | mark statement
+pack, statements.json | statements[].template.built_in | statements.template built_in | mark statement
+pack, statements.json | statements[].template.closing | statements.template closing | mark statement
+pack, statements.json | statements[].template.department_id | statements.template department_id | mark statement
+pack, statements.json | statements[].template.header_fields[].key | statements.template header_fields[].key | mark statement
+pack, statements.json | statements[].template.header_fields[].label | statements.template header_fields[].label | mark statement
+pack, statements.json | statements[].template.header_fields[].required | statements.template header_fields[].required | mark statement
+pack, statements.json | statements[].template.id | statements.template id | mark statement
+pack, statements.json | statements[].template.language | statements.template language | mark statement
+pack, statements.json | statements[].template.name | statements.template name | mark statement
+pack, statements.json | statements[].template.opening | statements.template opening | mark statement
+pack, statements.json | statements[].template.style | statements.template style | mark statement
+pack, statements.json | statements[].version | statements.version | mark statement
+transcript, rendition, statement, section90a, disposal, pack | timezone | (made with the paper) | not compared: it is about the paper
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].acknowledged_at | item_warnings.acknowledged_at | mark warnings
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].acknowledged_by.id | item_warnings.acknowledged_by | mark warnings
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].acknowledged_by.name | users.display_name | not compared: the id beside it is
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].code | item_warnings.code | mark warnings
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].id | item_warnings.id = gen_random_uuid() | mark warnings
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].note | item_warnings.note_sealed | mark warnings
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].params.* | item_warnings.params * | mark warnings
+transcript, rendition, statement, section90a, pack, warnings.json | warnings[].serious | item_warnings.serious | mark warnings
+transcript, rendition, statement, section90a, pack | workspace | items.workspace_id | log item.created (which case, not how it is called)
+
+# item.json
+item.json | capture.ended_at | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.ended_by | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.missing[].at_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.missing[].end_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.missing[].reason | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.missing[].start_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.missing_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.paused_ms | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.reason | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.reported_by | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture.started_at | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | capture_document | blobs.deleted_at = CASE WHEN kind = 'capture' THEN now() END | mark item
+item.json | certification_note | items.certify_note_sealed | mark item
+item.json | certifications[].certified_at | certifications.certified_at | mark certificate
+item.json | certifications[].certified_by.id | certifications.certified_by | mark certificate
+item.json | certifications[].certified_by.name | users.display_name | not compared: the id beside it is
+item.json | certifications[].id | certifications.id = gen_random_uuid() | mark certificate
+item.json | certifications[].note | certifications.note_sealed | mark certificate
+item.json | certifications[].open_marks | certifications.open_marks | mark certificate
+item.json | certifications[].pass | certifications.generation | mark certificate
+item.json | certifications[].reopen_reason | certifications.reopen_reason | mark certificate
+item.json | certifications[].reopened_at | certifications.reopened_at | mark certificate
+item.json | certifications[].reopened_by.id | certifications.reopened_by | mark certificate
+item.json | certifications[].reopened_by.name | users.display_name | not compared: the id beside it is
+item.json | certifications[].self_certified | certifications.self_certified | mark certificate
+item.json | certifications[].transcript_format | certifications.transcript_format | mark certificate
+item.json | certifications[].transcript_sha256 | certifications.transcript_sha256 | mark certificate
+item.json | certifications[].transcript_version | certifications.transcript_version | mark certificate
+item.json | certified_at | items.certified_at | mark item
+item.json | certified_by.id | items.certified_by | mark item
+item.json | certified_by.name | users.display_name | not compared: the id beside it is
+item.json | classification | items.classification = 'restricted' | mark item
+item.json | classification_label.en | items.classification = 'restricted' | mark item
+item.json | classification_label.ms | items.classification = 'restricted' | mark item
+item.json | duration_ms | items.duration_ms | mark item
+item.json | filename | items.filename_sealed | mark item
+item.json | generation | items.generation | mark item
+item.json | id | items.id | not compared: the key, the log and all records hang on it, so nothing is found under another one
+item.json | kind | items.kind | mark item
+item.json | languages[] | items.languages_detected | mark item
+item.json | last_edited_by.id | items.last_edited_by | mark item
+item.json | last_edited_by.name | users.display_name | not compared: the id beside it is
+item.json | legal_hold | items.legal_hold | mark item
+item.json | mime | items.mime | mark item
+item.json | record_key | (made from the key of the item) | not compared: with another one no mark would fit
+item.json | retention_until | items.retention_until | mark item
+item.json | sha256 | items.sha256 | log item.created, item.stored
+item.json | size | items.size | log item.created, item.stored
+item.json | speaker_changes[].at | speaker_changes.created_at | mark speakers
+item.json | speaker_changes[].by.id | speaker_changes.author_id | mark speakers
+item.json | speaker_changes[].by.name | users.display_name | not compared: the id beside it is
+item.json | speaker_changes[].label | speaker_changes.label | mark speakers
+item.json | speaker_changes[].name | speaker_changes.name_sealed | mark speakers
+item.json | speaker_changes[].pass | speaker_changes.generation | mark speakers
+item.json | speaker_changes[].role | speaker_changes.role | mark speakers
+transcript, rendition, statement, section90a, pack, item.json | speakers[].label | speakers.label | mark speakers
+transcript, rendition, statement, section90a, pack, item.json | speakers[].name | speakers.name_sealed | mark speakers
+transcript, rendition, statement, section90a, pack, item.json | speakers[].role | speakers.role | mark speakers
+item.json | status | items.status = 'ready' | mark item (certified or not)
+item.json | title | items.title_sealed | mark item
+item.json | transcript_version | items.transcript_version | mark item
+item.json | uploaded_at | items.created_at | mark item
+item.json | uploaded_by.id | items.created_by | mark item
+item.json | uploaded_by.name | users.display_name | not compared: the id beside it is
+
+# statements.json
+statements.json | statements[].created_at | statements.created_at | mark statement
+statements.json | statements[].created_by.id | statements.created_by | mark statement
+statements.json | statements[].created_by.name | users.display_name | not compared: the id beside it is
+statements.json | statements[].document | statements.lock_document_sealed | lock
+statements.json | statements[].lock_signature | statements.lock_signature | mark statement
+statements.json | statements[].locked_by.id | statements.locked_by | mark statement
+statements.json | statements[].locked_by.name | users.display_name | not compared: the id beside it is
+statements.json | statements[].readbacks[].at | readbacks.created_at | mark statement
+statements.json | statements[].readbacks[].by.id | readbacks.recorded_by | mark statement
+statements.json | statements[].readbacks[].by.name | users.display_name | not compared: the id beside it is
+statements.json | statements[].readbacks[].confirmed | readbacks.detail_sealed confirmed | mark statement
+statements.json | statements[].readbacks[].corrections[].after | readbacks.detail_sealed corrections[].after | mark statement
+statements.json | statements[].readbacks[].corrections[].before | readbacks.detail_sealed corrections[].before | mark statement
+statements.json | statements[].readbacks[].corrections[].block_id | readbacks.detail_sealed corrections[].block_id | mark statement
+statements.json | statements[].readbacks[].id | readbacks.id = gen_random_uuid() | mark statement
+statements.json | statements[].readbacks[].interpreter_name | readbacks.detail_sealed interpreter_name | mark statement
+statements.json | statements[].readbacks[].language | readbacks.language | mark statement
+statements.json | statements[].readbacks[].method | readbacks.method | mark statement
+statements.json | statements[].readbacks[].record | readbacks.created_at | mark statement
+statements.json | statements[].readbacks[].version | readbacks.version | mark statement
+statements.json | statements[].sent_back[].content | statement_versions.content_sealed blocks[].id | mark statement
+statements.json | statements[].speaker_confirmations[].at | statement_versions.content_sealed blocks[].speaker_confirmed.at | mark statement
+statements.json | statements[].speaker_confirmations[].block_id | statement_versions.content_sealed blocks[].id | mark statement
+statements.json | statements[].speaker_confirmations[].by.id | statement_versions.content_sealed blocks[].speaker_confirmed.by | mark statement
+statements.json | statements[].speaker_confirmations[].by.name | users.display_name | not compared: the id beside it is
+statements.json | statements[].speaker_confirmations[].how | statement_versions.content_sealed blocks[].speaker_confirmed.how | mark statement
+statements.json | statements[].speaker_confirmations[].version | statement_versions.version | mark statement
+statements.json | statements[].versions[].at | statement_versions.created_at | mark statement
+statements.json | statements[].versions[].author.id | statement_versions.author_id | mark statement
+statements.json | statements[].versions[].author.name | users.display_name | not compared: the id beside it is
+statements.json | statements[].versions[].reason | statement_versions.reason_sealed | mark statement
+statements.json | statements[].versions[].sha256 | statement_versions.sha256 | mark statement
+statements.json | statements[].versions[].source | statement_versions.source | mark statement
+statements.json | statements[].versions[].version | statement_versions.version | mark statement
+
+# revisions.json
+revisions.json | current_pass | items.generation | mark item
+revisions.json | segments[].derived_from | segments.derived_from | mark pass
+revisions.json | segments[].merged_into | segments.merged_into | mark pass
+revisions.json | segments[].pass | segments.generation | mark pass
+revisions.json | segments[].revisions[].action | segment_revisions.action | mark pass
+revisions.json | segments[].revisions[].at | segment_revisions.created_at | mark pass
+revisions.json | segments[].revisions[].author.id | segment_revisions.author_id | mark pass
+revisions.json | segments[].revisions[].author.name | users.display_name | not compared: the id beside it is
+revisions.json | segments[].revisions[].model_call.at | model_calls.created_at | mark call
+revisions.json | segments[].revisions[].model_call.host | model_calls.host | mark call
+revisions.json | segments[].revisions[].model_call.id | segment_revisions.model_call_id = NULL | mark pass
+revisions.json | segments[].revisions[].model_call.model | model_calls.model | mark call
+revisions.json | segments[].revisions[].model_call.prompt_id | model_calls.prompt_id | mark call
+revisions.json | segments[].revisions[].model_call.prompt_version | model_calls.prompt_version | mark call
+revisions.json | segments[].revisions[].model_call.purpose | model_calls.purpose | mark call
+revisions.json | segments[].revisions[].other_readings[].alt | segment_revisions.words_sealed [].alt | mark pass
+revisions.json | segments[].revisions[].other_readings[].alt_from | segment_revisions.words_sealed [].alt_from | mark pass
+revisions.json | segments[].revisions[].other_readings[].at | segment_revisions.words_sealed | mark pass
+revisions.json | segments[].revisions[].other_readings[].count | segment_revisions.words_sealed | mark pass
+revisions.json | segments[].revisions[].other_readings[].disputed | segment_revisions.words_sealed [].d | mark pass
+revisions.json | segments[].revisions[].other_readings[].text | segment_revisions.words_sealed [].t | mark pass
+revisions.json | segments[].revisions[].reason | segment_revisions.reason_sealed | mark pass
+revisions.json | segments[].revisions[].rev | segment_revisions.revision | mark pass
+revisions.json | segments[].revisions[].second_model_call | segment_revisions.second_model_call_id = (SELECT id FROM model_calls WHERE item_id IS NOT NULL ORDER BY created_at LIMIT 1) | mark pass
+revisions.json | segments[].revisions[].source | segment_revisions.source | mark pass
+revisions.json | segments[].revisions[].speaker | segment_revisions.speaker | mark pass
+revisions.json | segments[].revisions[].text | segment_revisions.text_sealed | mark pass
+revisions.json | segments[].segment_id | segments.id = gen_random_uuid() | mark pass
+revisions.json | segments[].words_sha256 | segment_revisions.words_sealed [].s | mark signs
+
+# transcript.canonical.json
+transcript.canonical.json | format | certifications.transcript_format | mark certificate
+transcript.canonical.json | segments[][][][] | segment_revisions.text_sealed; segments.speaker; segments.start_ms | mark pass, and the hash in the certificate
+
+# model-calls.json
+model-calls.json | calls[].attempts | model_call_outcomes.attempts | mark call
+model-calls.json | calls[].audio_ms | model_calls.audio_ms | mark call
+model-calls.json | calls[].classification | model_calls.classification | mark call
+model-calls.json | calls[].created_at | model_calls.created_at | mark call
+model-calls.json | calls[].error_code | model_call_outcomes.error_code | mark call
+model-calls.json | calls[].host | model_calls.host | mark call
+model-calls.json | calls[].id | model_calls.id = gen_random_uuid() | mark call
+model-calls.json | calls[].input_sha256 | model_calls.input_sha256 | mark call
+model-calls.json | calls[].input_tokens | model_call_outcomes.input_tokens | mark call
+model-calls.json | calls[].job_id | model_calls.job_id | mark call
+model-calls.json | calls[].latency_ms | model_call_outcomes.latency_ms | mark call
+model-calls.json | calls[].model | model_calls.model | mark call
+model-calls.json | calls[].output_sha256 | model_call_outcomes.output_sha256 | mark call
+model-calls.json | calls[].output_tokens | model_call_outcomes.output_tokens | mark call
+model-calls.json | calls[].policy_decision | model_calls.policy_decision | mark call
+model-calls.json | calls[].policy_reason | model_calls.policy_reason | mark call
+model-calls.json | calls[].prompt_id | model_calls.prompt_id | mark call
+model-calls.json | calls[].prompt_sha256 | model_calls.prompt_sha256 | mark call
+model-calls.json | calls[].prompt_version | model_calls.prompt_version | mark call
+model-calls.json | calls[].provider | model_calls.provider | mark call
+model-calls.json | calls[].purpose | model_calls.purpose | mark call
+model-calls.json | calls[].request_sha256 | model_calls.request_sha256 | mark call
+model-calls.json | calls[].requested_by | model_calls.requested_by | mark call
+model-calls.json | calls[].status | model_call_outcomes.status | mark call
+model-calls.json | current_prompts[].id | (the instructions in the program) | not compared: the call has the hash of those that it was made with
+model-calls.json | current_prompts[].sha256 | (the instructions in the program) | not compared: the call has the hash of those that it was made with
+model-calls.json | current_prompts[].text | (the instructions in the program) | not compared: the call has the hash of those that it was made with
+model-calls.json | current_prompts[].version | (the instructions in the program) | not compared: the call has the hash of those that it was made with
+
+# warnings.json
+warnings.json | warnings[].record | item_warnings.acknowledged_at | mark warnings
+warnings.json | warnings[].rendition_id | item_warnings.rendition_id | mark warnings
+
+# audit.json
+statements.json, audit.json | about | (a fixed text) | not compared: the program has it
+audit.json | chain | items.department_id | not compared: under another department neither key nor log is found
+audit.json | checkpoint.at_ms | audit_checkpoints.at_ms | chains
+audit.json | checkpoint.chain | audit_checkpoints.chain | chains
+audit.json | checkpoint.entries | audit_checkpoints.entries | chains
+audit.json | checkpoint.entry_hash | audit_checkpoints.entry_hash | chains
+audit.json | checkpoint.key_fingerprint | audit_checkpoints.signature | chains
+audit.json | checkpoint.number | audit_checkpoints.number | chains
+audit.json | checkpoint.prev_hash | audit_checkpoints.prev_hash | chains
+audit.json | checkpoint.seq | audit_checkpoints.seq | chains
+audit.json | checkpoint.signature | audit_checkpoints.signature | chains
+audit.json | checkpoint_message | audit_checkpoints.signature | chains
+audit.json | entries[].action | audit_log.action | chains
+audit.json | entries[].actor | audit_log.actor | chains
+audit.json | entries[].at_ms | audit_log.at_ms | chains
+audit.json | entries[].body_hash | audit_log.body_hash | chains
+audit.json | entries[].department_id | audit_log.department_id | chains
+audit.json | entries[].detail | audit_log.detail | chains
+audit.json | entries[].object_id | audit_log.object_id | chains
+audit.json | entries[].object_type | audit_log.object_type | chains
+audit.json | entries[].request_id | audit_log.request_id | chains
+audit.json | entries[].seq | audit_log.seq | chains
+audit.json | public_key | (the signing key) | not compared: it is what everything else is held against, see /verify
+audit.json | start_checkpoint | audit_checkpoints.signature | chains
+audit.json | start_checkpoint_message | audit_checkpoints.signature | chains
+audit.json | start_prev_hash | audit_log.prev_hash | chains
+audit.json | start_seq | audit_log.prev_hash | chains
+
+# manifest.json
+manifest.json | audit_checkpoint.entry_hash | audit_checkpoints.entry_hash | chains
+manifest.json | audit_checkpoint.seq | audit_checkpoints.seq | chains
+manifest.json | certification.certified_at | certifications.certified_at | mark certificate
+manifest.json | certification.certified_by.id | certifications.certified_by | mark certificate
+manifest.json | certification.certified_by.name | users.display_name | not compared: the id beside it is
+manifest.json | certification.id | certifications.id = gen_random_uuid() | mark certificate
+transcript, rendition, statement, section90a, pack, manifest.json | certification.note | certifications.note_sealed | mark certificate
+transcript, rendition, statement, section90a, pack, manifest.json | certification.open_marks | certifications.open_marks | mark certificate
+manifest.json | certification.pass | certifications.generation | mark certificate
+manifest.json | certification.reopen_reason | certifications.reopen_reason | mark certificate
+manifest.json | certification.reopened_at | certifications.reopened_at | mark certificate
+manifest.json | certification.reopened_by | certifications.reopened_by | mark certificate
+manifest.json | certification.self_certified | certifications.self_certified | mark certificate
+manifest.json | certification.transcript_format | certifications.transcript_format | mark certificate
+manifest.json | certification.transcript_sha256 | certifications.transcript_sha256 | mark certificate
+manifest.json | certification.transcript_version | certifications.transcript_version | mark certificate
+manifest.json | files[].path | (the files of the pack) | hash: the manifest has that of every file, and is signed
+manifest.json | files[].sha256 | (the files of the pack) | hash: the manifest has that of every file, and is signed
+manifest.json | files[].size | (the files of the pack) | hash: the manifest has that of every file, and is signed
+revisions.json, warnings.json, manifest.json | item_id | items.id | not compared: the key, the log and all records hang on it, so nothing is found under another one
+manifest.json | key_fingerprint | (the signing key) | not compared: it is what everything else is held against, see /verify
+manifest.json | moment.certification_id | certifications.id = gen_random_uuid() | mark certificate
+manifest.json | moment.model_calls | rows of model_calls | mark call
+manifest.json | moment.pass | items.generation | mark item
+manifest.json | moment.state_sha256 | items.title_sealed | mark item, and all others: it is the hash of everything in the context of the pack
+manifest.json | moment.status | items.status = 'ready' | mark item (certified or not)
+manifest.json | moment.transcript_format | certifications.transcript_format | mark certificate
+manifest.json | moment.transcript_sha256 | segment_revisions.text_sealed | mark pass, and the hash in the certificate
+manifest.json | moment.transcript_version | items.transcript_version | mark item
+transcript, rendition, statement, section90a, pack, manifest.json | record_check.not_checked | (the comparison) | not compared: it is what the comparison found
+transcript, rendition, statement, section90a, pack, manifest.json | record_check.problems | (the comparison) | not compared: it is what the comparison found
+transcript, rendition, statement, section90a, pack, manifest.json | record_check.seq | (the comparison) | not compared: it is what the comparison found
+manifest.json | required_files[] | rows of statements | mark statement
+manifest.json | source_sha256 | items.sha256 | log item.created, item.stored
+
+# report access_review
+report access_review | Emergency access in the period: department | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Emergency access in the period: from | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Emergency access in the period: person | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Emergency access in the period: reason | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Emergency access in the period: to | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Grants by department and role: department | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Grants by department and role: grants | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Grants by department and role: role | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Grants by department and role: scope | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: address | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: blocked | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: department | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: person | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: role | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: scope | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: since | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: source | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: used | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | Who has access to what: workspace | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | figure: Emergency access opened | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | figure: Grants | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review | figure: Not used for 90 days | (grants, users, sessions) | not compared: counted from the tables as they are, and the report says so
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: kind | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: locale | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: notes | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: organisation | settings.value | not compared: a name of today
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: period.ends_before | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: period.from | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: period.starts_at | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: period.to | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: run_at | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: run_by | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: scope | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: timezone | (made with the paper) | not compared: who asked for the report, when and for what
+report access_review, report ai_register_and_use, report audit_activity, report evidence_status, report retention_and_disposal, report security_events, report transcription_quality, report turnaround_and_backlog, report usage_and_cost | head: title | (made with the paper) | not compared: who asked for the report, when and for what
+
+# report ai_register_and_use
+report ai_register_and_use | Calls stopped by the rules: calls | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Calls stopped by the rules: reason | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Instructions for the models now: id | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Instructions for the models now: purpose | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Instructions for the models now: sha256 | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Instructions for the models now: version | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: calls | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: cost | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: errors | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: host | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: last | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: model | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: provider | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Models used: purposes | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Rules of the departments now: ai | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Rules of the departments now: cap | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Rules of the departments now: department | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Rules of the departments now: max | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Rules of the departments now: second | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Rules of the departments now: self | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | figure: Sent for storage or training | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | figure: Service set now | (model_calls, departments, settings) | not compared: counted from the tables as they are, and the report says so
+
+# report audit_activity
+report audit_activity | By action: action | audit_log.action | chains
+report audit_activity | By action: entries | audit_log.action | chains
+report audit_activity | By day: day | audit_log.at_ms | chains
+report audit_activity | By day: entries | audit_log.action | chains
+report audit_activity | By person or system: actor | audit_log.actor | chains
+report audit_activity | By person or system: entries | audit_log.action | chains
+report audit_activity, report evidence_status, report retention_and_disposal, report security_events | Check of the audit logs: checked | (the check of the logs) | not compared: it is what the check found
+report audit_activity, report evidence_status, report retention_and_disposal, report security_events | Check of the audit logs: log | (the check of the logs) | not compared: it is what the check found
+report audit_activity, report evidence_status, report retention_and_disposal, report security_events | Check of the audit logs: problem | (the check of the logs) | not compared: it is what the check found
+report audit_activity, report evidence_status, report retention_and_disposal, report security_events | Check of the audit logs: valid | (the check of the logs) | not compared: it is what the check found
+report audit_activity, report evidence_status, report retention_and_disposal, report security_events | figure: Audit logs that failed their check | (the comparison) | not compared: it is what the comparison found
+report audit_activity | figure: Entries | audit_log.action | chains
+
+# report evidence_status
+report evidence_status | Certified items: at | items.certified_at = certified_at - interval '2 minutes' | log item.certified
+report evidence_status | Certified items: by | items.certified_by | log item.certified (who, not how they are called)
+report evidence_status | Certified items: count | items.certified_at = NULL | log item.certified
+report evidence_status | Certified items: department | departments.name | not compared: a name of today, the id is in the chain of the log
+report evidence_status | Certified items: item | items.certified_at = NULL | log item.certified
+report evidence_status | Certified items: kind | items.kind | log item.created
+report evidence_status | Certified items: sha256 | items.sha256 | log item.created, item.stored
+report evidence_status | Certified items: title | items.title_sealed | not compared: the mark of the item is held against the log by papers and packs, not by a report, and the id is
+report evidence_status | Evidence packs: at | jobs.finished_at = finished_at - interval '2 minutes' | log export.created
+report evidence_status | Evidence packs: by | jobs.requested_by | log export.requested (who, not how they are called)
+report evidence_status | Evidence packs: item | jobs.item_id | log export.created
+report evidence_status | Evidence packs: sha256 | blobs.sha256 | log export.created
+report evidence_status | Evidence packs: size | blobs.size | log export.created, where it has a size; Evidence packs: size_logged says whether
+report evidence_status | Evidence packs: size_logged | (audit_log) | not compared: whether the log has a size to compare with. Its entries are in the chain
+report evidence_status | Evidence packs: title | items.title_sealed | not compared: the mark of the item is held against the log by papers and packs, not by a report, and the id is
+report evidence_status | Locked statements: at | statements.locked_at = locked_at - interval '2 minutes' | log statement.locked
+report evidence_status | Locked statements: by | statements.locked_by | log statement.locked (who, not how they are called)
+report evidence_status | Locked statements: item | statements.item_id | log statement.locked
+report evidence_status | Locked statements: sha256 | statements.sha256 | log statement.locked
+report evidence_status | Locked statements: statement | statements.id = gen_random_uuid() | log statement.locked
+report evidence_status | Locked statements: title | items.title_sealed | not compared: the mark of the item is held against the log by papers and packs, not by a report, and the id is
+report evidence_status | Statements by state now: count | statements.status | not compared: counted from the tables as they are, and the report says so
+report evidence_status | Statements by state now: status | statements.status | not compared: counted from the tables as they are, and the report says so
+report evidence_status, report retention_and_disposal | figure: Contradictions with the audit log | (the comparison) | not compared: it is what the comparison found
+report evidence_status | figure: Evidence packs made | jobs.finished_at = NULL | log export.created
+report evidence_status | figure: Items certified | items.certified_at = NULL | log item.certified
+report evidence_status | figure: Statements locked | statements.locked_at = NULL | log statement.locked
+
+# report retention_and_disposal
+report retention_and_disposal | Disposed of in the period: at | disposals.created_at = created_at - interval '2 minutes' | log item.disposed
+report retention_and_disposal | Disposed of in the period: by | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+report retention_and_disposal | Disposed of in the period: count | disposals.created_at = created_at - interval '2 minutes' | log item.disposed
+report retention_and_disposal | Disposed of in the period: department | departments.name | not compared: a name of today, the id is in the chain of the log
+report retention_and_disposal | Disposed of in the period: item | disposals.created_at = created_at - interval '2 minutes' | log item.disposed
+report retention_and_disposal | Disposed of in the period: reason | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+report retention_and_disposal | Disposed of in the period: sha256 | disposals.certificate = certificate || ' ' | certificate, whose hash is in log item.disposed
+report retention_and_disposal | Disposed of in the period: title | (a fixed text) | not compared: the title is gone with the key
+report retention_and_disposal | Due now or soon: hold | items.legal_hold | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | Due now or soon: item | items.retention_until | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | Due now or soon: kind | items.retention_until | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | Due now or soon: status | items.retention_until | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | Due now or soon: title | items.title_sealed | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | Due now or soon: until | items.retention_until | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | figure: Disposed of in the period | disposals.created_at = created_at - interval '2 minutes' | log item.disposed
+report retention_and_disposal | figure: Due within 30 days | items.retention_until | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | figure: On legal hold | items.legal_hold | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | figure: Past their date | items.retention_until | not compared: counted from the tables as they are, and the report says so
+report retention_and_disposal | figure: Without a date | items.retention_until | not compared: counted from the tables as they are, and the report says so
+
+# report security_events
+report security_events | By kind of event: action | audit_log.action | chains
+report security_events | By kind of event: count | audit_log.action | chains
+report security_events | Events, newest first: action | audit_log.action | chains
+report security_events | Events, newest first: at | audit_log.at_ms | chains
+report security_events | Events, newest first: detail | audit_log.detail | chains
+report security_events | Events, newest first: object | users.display_name; departments.name | not compared: the id beside it is
+report security_events | Events, newest first: object_id | audit_log.object_id | chains
+report security_events | Events, newest first: who | audit_log.actor | chains
+report security_events | figure: Changes to access | audit_log.action | chains
+report security_events | figure: Emergency access opened | audit_log.action | chains
+report security_events | figure: Failed sign-ins | audit_log.action | chains
+
+# report transcription_quality
+report transcription_quality | Corrections by person: edits | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Corrections by person: person | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Corrections by person: words | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Recordings and scans, by language: changed | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Recordings and scans, by language: disagree | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Recordings and scans, by language: language | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Recordings and scans, by language: rate | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Recordings and scans, by language: words | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Typed text, by language: changed | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Typed text, by language: language | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | Typed text, by language: words | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | figure: Corrections per 100 of these words | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+report transcription_quality | figure: Words a machine heard or read | (segments, segment_revisions) | not compared: counted from the tables as they are, and the report says so
+
+# report turnaround_and_backlog
+report turnaround_and_backlog | How long the work takes: median | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | How long the work takes: p90 | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | How long the work takes: step | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Items added in the period, by state now: items | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Items added in the period, by state now: status | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Waiting longest: item | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Waiting longest: kind | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Waiting longest: since | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Waiting longest: title | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Waiting now, by age: age | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | Waiting now, by age: items | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+report turnaround_and_backlog | figure: Items waiting to be checked | (items, jobs) | not compared: counted from the tables as they are, and the report says so
+
+# report usage_and_cost
+report usage_and_cost | AI cost by day: calls | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI cost by day: cost | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI cost by day: day | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: audio | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: calls | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: cost | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: input | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: model | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: output | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: purpose | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | AI use by model and purpose: refused | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | By department: calls | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | By department: cost | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | By department: department | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | By department: items | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | By department: length | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | Items added: items | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | Items added: kind | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | Items added: length | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | Items added: size | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | figure: AI calls | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | figure: Estimated AI cost (USD) | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | figure: Items added | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+report usage_and_cost | figure: Length of recordings | (model_calls, items) | not compared: counted from the tables as they are, and the report says so
+
+# Fields that only some records have, or that a paper has only when something is wrong
+rendition | ? rendition.corrections_left[] | renditions.content_sealed corrections_left[] | mark rendition
+statement, pack, statements.json | ? signed_without_handover[] with version, signature_id, signer_role, signer_name, handed_over | signatures.handed_over | mark statement
+manifest.json, pack, transcript, rendition, statement, section90a | ? record_check.problems[], record_check.not_checked[] | (the comparison) | not compared: it is what the comparison found
+report evidence_status, report retention_and_disposal | ? CONTRADICTIONS WITH THE AUDIT LOG: what, id, item, title, problem | (the comparison) | not compared: it is what the comparison found
+report audit_activity, report evidence_status, report retention_and_disposal, report security_events | ? AN AUDIT LOG FAILED ITS CHECK: log, valid, problem, checked | (the check of the logs) | not compared: it is what the check found
+
+# What the worker's files add to what they are given. The fields that transcript.json takes over have their lines above; it is every JSON
+# file of a transcript or a rendition, alone or in a pack. A sheet is named with the rows that it prints, * for a time that is data.
+# "as in the context": from the fields in brackets, each with its line above
+transcript.json | schema | (made with the paper) | not compared: it is the name of the format
+transcript.json | notices[] | (audit_check, record_check, warnings, segments) | as in the context
+transcript.json | rendition_notice | (rendition.kind, rendition.stale) | as in the context
+transcript.json | certification.certified_at | (item.certified_at) | as in the context
+transcript.json | certification.certified_by | (item.certified_by) | as in the context
+transcript.json | certification.statement | (item.certified_at, item.certified_by, certification.open_marks, certification.note) | as in the context
+sheet section90a | The document: Item ID | (item.id) | as in the context
+sheet section90a | The document: Title | (item.title) | as in the context
+sheet section90a | The document: Original file | (item.filename) | as in the context
+sheet section90a | The document: File type | (item.mime) | as in the context
+sheet section90a | The document: Size | (item.size) | as in the context
+sheet section90a | The document: Duration | (item.duration_ms) | as in the context
+sheet section90a | The document: SHA-256 of original | (item.sha256) | as in the context
+sheet section90a | The document: Received by the system | (item.created_at) | as in the context
+sheet section90a | The computer: Organisation | (organisation) | as in the context
+sheet section90a | The computer: Department | (department) | as in the context
+sheet section90a | The computer: System at the time of export | (app_version) | as in the context
+sheet section90a | The computer: Recognition and text models | (evidence.model_names) | as in the context
+sheet section90a | The computer: Models run at | (evidence.hosts) | as in the context
+sheet section90a | The computer: Exported | (generated_at) | as in the context
+sheet section90a | The computer: Exported by | (generated_by) | as in the context
+sheet section90a | How the transcript was produced: Segments | (segments) | as in the context
+sheet section90a | How the transcript was produced: Segments changed by a person | (segments[].edited) | as in the context
+sheet section90a | How the transcript was produced: Recorded revisions | (evidence.revisions) | as in the context
+sheet section90a | How the transcript was produced: Model calls | (evidence.model_calls) | as in the context
+sheet section90a | How the transcript was produced: Certified in the system | (item.certified_at, item.certified_by, certification) | as in the context
+sheet section90a | ? How the transcript was produced: Last audit checkpoint | (evidence.checkpoint_at) | as in the context
+sheet section90a | What the recording device reported: * | (item.capture) | as in the context
+sheet section90a | What the recording device reported: Ended, by the clock of the device | (item.capture) | as in the context
+sheet section90a | What the recording device reported: How it ended | (item.capture) | as in the context
+sheet section90a | What the recording device reported: In the file as silence | (item.capture) | as in the context
+sheet section90a | What the recording device reported: Missing from the file | (item.capture) | as in the context
+sheet section90a | What the recording device reported: Started, by the clock of the device | (item.capture) | as in the context
+sheet section90a | Check of the audit log: Log of the department | (audit_check.department) | as in the context
+sheet section90a | Check of the audit log: Log of the platform | (audit_check.platform) | as in the context
+sheet section90a | Check of the audit log: Checked at | (audit_check.checked_at) | as in the context
+sheet section90a | ? Check of the audit log: Records that could not be compared with the log | (record_check.not_checked) | as in the context
+sheet disposal | What was disposed of: Item ID | (item.id) | as in the context
+sheet disposal | What was disposed of: Kind | (item.kind) | as in the context
+sheet disposal | What was disposed of: Classification | (item.classification) | as in the context
+sheet disposal | What was disposed of: SHA-256 of original | (item.sha256) | as in the context
+sheet disposal | What was disposed of: Size | (item.size) | as in the context
+sheet disposal | What was disposed of: Received | (item.created_at) | as in the context
+sheet disposal | What was disposed of: Kept until at least | (disposal.retention_until) | as in the context
+sheet disposal | What was disposed of: Stored files, removed | (disposal.blobs, disposal.files_removed) | as in the context
+sheet disposal | What was disposed of: Segments made unreadable | (disposal.segments, disposal.key_destroyed) | as in the context
+sheet disposal | What was disposed of: Translations and summaries | (disposal.renditions) | as in the context
+sheet disposal | What was disposed of: Statements | (disposal.statements) | as in the context
+sheet disposal | Decision: Organisation | (organisation) | as in the context
+sheet disposal | Decision: Department | (department) | as in the context
+sheet disposal | Decision: Disposed by | (disposal.disposed_by) | as in the context
+sheet disposal | Decision: Disposed at | (disposal.disposed_at) | as in the context
+sheet disposal | Decision: Reason | (disposal.reason) | as in the context
+sheet disposal | Check of the audit log: Log of the department | (audit_check.department) | as in the context
+sheet disposal | Check of the audit log: Log of the platform | (audit_check.platform) | as in the context
+sheet disposal | Check of the audit log: Checked at | (audit_check.checked_at) | as in the context
+manifest.json | moment.pictures.described | picture_sets | not compared: presence of a finished set at export
+manifest.json | moment.pictures.running | jobs.status | not compared: queue at export
+manifest.json | ? moment.pictures.excluded_from_call_count | jobs.id | not compared: work under way at export, calls still listed in model-calls.json
+item.json | ? picture_history | picture_sets; pictures; picture_revisions | mark pictures
+pictures.json | ? notice | (fixed) | hash of file
+pictures.json | ? tiny | picture_sets.tiny | mark pictures
+pictures.json | ? set_id | picture_sets.id | mark pictures
+pictures.json | ? running | jobs.status | not compared: queue at export
+pictures.json | ? unreviewed | picture_revisions.detail_sealed | mark pictures
+pictures.json | ? items[].id | pictures.id | mark pictures
+pictures.json | ? items[].blob_id | pictures.blob_id | mark pictures
+pictures.json | ? items[].by.name | users.display_name | not compared: name at export
+pictures.json | ? items[].by.id | picture_revisions.author | mark pictures
+pictures.json | ? items[].at | picture_revisions.made_at | mark pictures
+pictures.json | ? items[].revision | picture_revisions.revision | mark pictures
+pictures.json | ? items[].index | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].places | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].original_sha256 | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].clean_sha256 | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].file | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].width | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].height | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].outcome | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].reason | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].model_call_id | pictures.detail_sealed | mark pictures
+pictures.json | ? items[].state | picture_revisions.detail_sealed | mark pictures
+pictures.json | ? items[].title | picture_revisions.detail_sealed | mark pictures
+pictures.json | ? items[].description | picture_revisions.detail_sealed | mark pictures
+pictures.json | ? items[].machine.title | picture_revisions.detail_sealed | mark pictures
+pictures.json | ? items[].machine.description | picture_revisions.detail_sealed | mark pictures
+pictures.json | ? items[].machine.state | picture_revisions.detail_sealed | mark pictures
+model-calls.json | calls[].masking.masked | model_calls.masking masked | mark call
+model-calls.json | calls[].masking.finder | model_calls.masking finder | mark call
+model-calls.json | calls[].masking.rules | model_calls.masking rules | mark call
+model-calls.json | calls[].masking.counts.name | model_calls.masking counts.name | mark call
+model-calls.json | calls[].masking.counts.mykad | model_calls.masking counts.mykad | mark call
+model-calls.json | calls[].masking.counts.passport | model_calls.masking counts.passport | mark call
+model-calls.json | calls[].masking.counts.phone | model_calls.masking counts.phone | mark call
+model-calls.json | calls[].masking.counts.email | model_calls.masking counts.email | mark call
+model-calls.json | calls[].masking.counts.account | model_calls.masking counts.account | mark call
+model-calls.json | calls[].masking.counts.plate | model_calls.masking counts.plate | mark call
+report ai_register_and_use | Text masking: masked | (model_calls) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Text masking: finder | (model_calls) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Text masking: rules | (model_calls) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Text masking: kind | (model_calls) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Text masking: calls | (model_calls) | not compared: counted from the tables as they are, and the report says so
+report ai_register_and_use | Text masking: count | (model_calls) | not compared: counted from the tables as they are, and the report says so

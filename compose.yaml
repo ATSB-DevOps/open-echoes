@@ -1,0 +1,250 @@
+name: echoes
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  # Every service has this line, also those without the rest above. Otherwise Docker keeps logs without an end.
+  logging: &logging { driver: local, options: { max-size: 20m, max-file: "5" } }
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    secrets: [db_admin_password, db_owner_password, db_app_password, authentik_db_password]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./deploy/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [data]
+    shm_size: 128mb
+    mem_limit: 768m
+    healthcheck:
+      # Over TCP: while a new database is being prepared, a temporary server answers on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d echoes"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Applies database changes with the owner login, then exits. The API itself never holds that login.
+  migrate:
+    <<: *hardening
+    image: echoes-api:local
+    restart: "no"
+    command: ["migrate"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_OWNER_URL_FILE: /run/secrets/database_owner_url
+    secrets: [database_owner_url]
+    networks: [data]
+    healthcheck: { disable: true }
+    mem_limit: 256m
+
+  api:
+    <<: *hardening
+    build: { context: ., dockerfile: deploy/docker/api.Dockerfile }
+    image: echoes-api:local
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    env_file: [.env]
+    environment:
+      ECHOES_BIND: 0.0.0.0:8400
+      ECHOES_INTERNAL_BIND: ${ECHOES_PRIVATE_PREFIX:-10.231.86}.10:8401
+      DATABASE_URL_FILE: /run/secrets/database_url
+      ECHOES_HEADS_DIR: /heads
+      ECHOES_MASTER_KEY_FILE: /run/secrets/master_key
+      ECHOES_PII_SECRET_FILE: /run/secrets/pii_secret
+      ECHOES_PII_URL: http://pii:8402
+      ECHOES_WORKER_SECRET_FILE: /run/secrets/worker_secret
+      ECHOES_SETUP_TOKEN_FILE: /run/secrets/setup_token
+      ECHOES_METRICS_TOKEN_FILE: /run/secrets/metrics_token
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+      ECHOES_TRUSTED_PROXIES: ${ECHOES_EDGE_PREFIX:-10.231.84}.10/32
+    secrets: [database_url, master_key, pii_secret, worker_secret, setup_token, metrics_token, oidc_client_secret]
+    volumes:
+      - appdata:/data
+      # Signed audit heads, outside the database and its volume. Copy this folder to another machine.
+      - "${ECHOES_HEADS_FOLDER:-./audit-heads}:/heads"
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    networks:
+      private: { ipv4_address: "${ECHOES_PRIVATE_PREFIX:-10.231.86}.10" }
+      data: {}
+      edge: {}
+    mem_limit: 768m
+
+  pii:
+    <<: *hardening
+    image: echoes-pii:local
+    build:
+      context: .
+      dockerfile: deploy/docker/pii.Dockerfile
+      additional_contexts:
+        models: "${ECHOES_MODELS:-/shared/models}"
+    environment:
+      ECHOES_PII_SECRET_FILE: /run/secrets/pii_secret
+    secrets: [pii_secret]
+    networks: [private]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    mem_limit: 4g
+    pids_limit: 128
+
+  worker:
+    <<: *hardening
+    build: { context: ., dockerfile: deploy/docker/worker.Dockerfile }
+    image: echoes-worker:local
+    # Each works on one file at a time and may use the memory below. ECHOES_GOOGLE_PARALLEL limits what all of them ask Google at once.
+    scale: ${ECHOES_WORKERS:-1}
+    # The worker needs up to 25 seconds to hand its job back.
+    stop_grace_period: 40s
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      ECHOES_INTERNAL_URL: http://api:8401
+      ECHOES_WORKER_SECRET_FILE: /run/secrets/worker_secret
+    secrets: [worker_secret]
+    volumes: ["workdir:/work"]
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    networks: [private] # no route to the internet
+    init: true
+    mem_limit: 2g
+    pids_limit: 256
+
+  proxy:
+    <<: *hardening
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    depends_on:
+      api: { condition: service_healthy }
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      ECHOES_HOST: ${ECHOES_HOST:-localhost}
+      ECHOES_SSO_HOST: ${ECHOES_SSO_HOST:-${ECHOES_HOST:-localhost}}
+      ECHOES_TLS: ${ECHOES_TLS:-internal}
+      ECHOES_TUNNEL_FROM: ${ECHOES_TUNNEL_FROM:-127.0.0.1/32}
+      ECHOES_CLIENT_IP_HEADER: ${ECHOES_CLIENT_IP_HEADER:-X-Forwarded-For}
+      # Trusting a machine without saying which header it writes could let visitors choose their address, so that does not start.
+      ECHOES_TUNNEL_CHECK: ${ECHOES_TUNNEL_FROM:+${ECHOES_CLIENT_IP_HEADER:?is needed with ECHOES_TUNNEL_FROM, see .env.example}}
+      ECHOES_PUBLIC_URL: ${ECHOES_PUBLIC_URL:-https://localhost:8443}
+    ports:
+      - "${ECHOES_LISTEN:-0.0.0.0}:${ECHOES_HTTPS_PORT:-8443}:8443"
+      - "${ECHOES_LISTEN:-0.0.0.0}:${ECHOES_HTTP_PORT:-8081}:8080"
+      - "${ECHOES_SSO_LISTEN:-127.0.0.1}:${ECHOES_SSO_PORT:-8444}:8444"
+    volumes:
+      - ./deploy/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/proxy/certs:/certs:ro
+      - caddy:/data
+    tmpfs: ["/config:size=8m"]
+    networks:
+      edge: { ipv4_address: "${ECHOES_EDGE_PREFIX:-10.231.84}.10" }
+      signin: {}
+    mem_limit: 128m
+
+  authentik-server: &authentik
+    profiles: [sso]
+    image: ghcr.io/goauthentik/server:2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
+    restart: unless-stopped
+    logging: *logging
+    # Authentik takes AUTHENTIK_BOOTSTRAP_PASSWORD as it stands and does not open file:// for it, unlike for the settings below. So it is
+    # read here, and goes on to the image's own entrypoint. That way it does not show in docker inspect.
+    entrypoint:
+      - sh
+      - -c
+      - 'AUTHENTIK_BOOTSTRAP_PASSWORD=$$(cat /run/secrets/authentik_admin_password) && [ -n "$$AUTHENTIK_BOOTSTRAP_PASSWORD" ] && export AUTHENTIK_BOOTSTRAP_PASSWORD && exec dumb-init -- ak "$$@"'
+      - ak
+    command: server
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment: &authentik-env
+      AUTHENTIK_POSTGRESQL__HOST: postgres
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: file:///run/secrets/authentik_db_password
+      AUTHENTIK_SECRET_KEY: file:///run/secrets/authentik_secret_key
+      AUTHENTIK_BOOTSTRAP_EMAIL: admin@echoes.local
+      # Authentik refuses to start without its own public address.
+      AUTHENTIK_WEB__BASE_URL: ${ECHOES_SSO_URL:-https://${ECHOES_HOST:-localhost}:${ECHOES_SSO_PORT:-8444}}
+      AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+      AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+      ECHOES_PUBLIC_URL: ${ECHOES_PUBLIC_URL:-https://localhost:8443}
+      ECHOES_OIDC_CLIENT_SECRET: file:///run/secrets/oidc_client_secret
+    secrets: [authentik_db_password, authentik_secret_key, authentik_admin_password, oidc_client_secret]
+    shm_size: 256mb
+    networks: [data, signin]
+    mem_limit: 1g
+
+  authentik-worker:
+    <<: *authentik
+    command: worker
+    volumes: ["./deploy/authentik/echoes.yaml:/blueprints/custom/echoes.yaml:ro"]
+    networks: [data]
+
+  prometheus:
+    <<: *hardening
+    profiles: [monitoring]
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    user: "65534:65534"
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=30d"]
+    secrets: [metrics_token]
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    networks: [private]
+    mem_limit: 512m
+
+  grafana:
+    <<: *hardening
+    profiles: [monitoring]
+    image: grafana/grafana@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    secrets: [grafana_admin_password]
+    ports: ["127.0.0.1:${GRAFANA_PORT:-8403}:3000"]
+    volumes:
+      - ./deploy/monitoring/grafana:/etc/grafana/provisioning:ro
+      - grafana:/var/lib/grafana
+    tmpfs: ["/tmp:size=64m"]
+    networks: [private, dashboards]
+    mem_limit: 512m
+
+networks:
+  # The database is out of reach of the worker, which opens files from outside.
+  data:
+    internal: true
+  private:
+    internal: true
+    ipam: { config: [{ subnet: "${ECHOES_PRIVATE_PREFIX:-10.231.86}.0/24" }] }
+  edge:
+    ipam: { config: [{ subnet: "${ECHOES_EDGE_PREFIX:-10.231.84}.0/24" }] }
+  signin: {}
+  dashboards: {}
+
+volumes: { pgdata: {}, appdata: {}, workdir: {}, caddy: {}, prometheus: {}, grafana: {} }
+
+secrets:
+  db_admin_password: { file: "${ECHOES_SECRETS_DIR:-./secrets}/db_admin_password" }
+  db_owner_password: { file: "${ECHOES_SECRETS_DIR:-./secrets}/db_owner_password" }
+  db_app_password: { file: "${ECHOES_SECRETS_DIR:-./secrets}/db_app_password" }
+  database_url: { file: "${ECHOES_SECRETS_DIR:-./secrets}/database_url" }
+  database_owner_url: { file: "${ECHOES_SECRETS_DIR:-./secrets}/database_owner_url" }
+  master_key: { file: "${ECHOES_SECRETS_DIR:-./secrets}/master_key" }
+  worker_secret: { file: "${ECHOES_SECRETS_DIR:-./secrets}/worker_secret" }
+  pii_secret: { file: "${ECHOES_SECRETS_DIR:-./secrets}/pii_secret" }
+  setup_token: { file: "${ECHOES_SECRETS_DIR:-./secrets}/setup_token" }
+  metrics_token: { file: "${ECHOES_SECRETS_DIR:-./secrets}/metrics_token" }
+  oidc_client_secret: { file: "${ECHOES_SECRETS_DIR:-./secrets}/oidc_client_secret" }
+  authentik_db_password: { file: "${ECHOES_SECRETS_DIR:-./secrets}/authentik_db_password" }
+  authentik_secret_key: { file: "${ECHOES_SECRETS_DIR:-./secrets}/authentik_secret_key" }
+  authentik_admin_password: { file: "${ECHOES_SECRETS_DIR:-./secrets}/authentik_admin_password" }
+  grafana_admin_password: { file: "${ECHOES_SECRETS_DIR:-./secrets}/grafana_admin_password" }

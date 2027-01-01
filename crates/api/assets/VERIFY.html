@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Check an Echoes evidence pack</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; background: #fff; }
+h1 { font-size: 1.5rem; } label { font-weight: 600; display: block; margin-top: 1rem; }
+input { font: inherit; margin-top: .25rem; width: 100%; box-sizing: border-box; }
+code { overflow-wrap: anywhere; background: #f2f2f2; padding: .1rem .3rem; }
+#verdict { font-size: 1.2rem; font-weight: 700; margin-top: 1.5rem; } .ok { color: #0a6b2d; } .bad { color: #a80000; } .open { color: #8a5300; } .strong { font-weight: 700; }
+@media (prefers-color-scheme: dark) { body { background: #161616; color: #eee; } code { background: #2a2a2a; } .ok { color: #6fdc8c; } .bad { color: #ff8389; } .open { color: #f1c21b; } }
+</style>
+</head>
+<body>
+<h1>Check an Echoes evidence pack</h1>
+<p>This page works without a network. Nothing you choose here leaves this computer.</p>
+<ol>
+<li>Use the copy of this page from <code>https://&lt;address of the organisation's Echoes&gt;/verify/</code>. Whoever forges a pack can forge the copy inside it, too.</li>
+<li>Choose the ZIP file of the evidence pack.</li>
+<li>Anybody can make a pack and sign it with a key of their own. To confirm the signer, get the key fingerprint from the organisation itself, not from the pack: it is on the same page <code>/verify/</code>, and on the Governance page of its Echoes.</li>
+</ol>
+<label for="print">Key fingerprint of the organisation's Echoes</label><input id="print" autocomplete="off" spellcheck="false">
+<label for="file">Evidence pack (ZIP)</label><input id="file" type="file" accept=".zip">
+<p id="verdict" role="status"></p>
+<div id="detail"></div>
+<script>
+'use strict';
+const K = new Uint32Array([
+0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+class Sha256 {
+  constructor() { this.h = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]); this.w = new Uint32Array(64); this.rest = new Uint8Array(0); this.size = 0; }
+  block(d, o) {
+    const w = this.w, h = this.h;
+    for (let i = 0; i < 16; i++, o += 4) w[i] = d[o] << 24 | d[o + 1] << 16 | d[o + 2] << 8 | d[o + 3];
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = w[i - 16] + ((a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ a >>> 3) + w[i - 7] + ((b >>> 17 | b << 15) ^ (b >>> 19 | b << 13) ^ b >>> 10) | 0;
+    }
+    let [a, b, c, e, f, g, i2, j] = h;
+    for (let i = 0; i < 64; i++) {
+      const t1 = j + ((f >>> 6 | f << 26) ^ (f >>> 11 | f << 21) ^ (f >>> 25 | f << 7)) + (f & g ^ ~f & i2) + K[i] + w[i] | 0;
+      const t2 = ((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + (a & b ^ a & c ^ b & c) | 0;
+      j = i2; i2 = g; g = f; f = e + t1 | 0; e = c; c = b; b = a; a = t1 + t2 | 0;
+    }
+    [a, b, c, e, f, g, i2, j].forEach((v, i) => { h[i] = h[i] + v | 0; });
+  }
+  update(d) {
+    this.size += d.length;
+    if (this.rest.length) { const m = new Uint8Array(this.rest.length + d.length); m.set(this.rest); m.set(d, this.rest.length); d = m; }
+    let o = 0;
+    for (; o + 64 <= d.length; o += 64) this.block(d, o);
+    this.rest = d.slice(o);
+  }
+  hex() {
+    const n = this.rest.length, m = new Uint8Array(n < 56 ? 64 : 128), v = new DataView(m.buffer);
+    m.set(this.rest); m[n] = 0x80;
+    v.setUint32(m.length - 8, Math.floor(this.size / 0x20000000)); v.setUint32(m.length - 4, this.size * 8 >>> 0);
+    for (let o = 0; o < m.length; o += 64) this.block(m, o);
+    return [...this.h].map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+}
+// Reads JSON, but nothing in which a name stands twice: another reader could take the other value.
+function parse(text) {
+  const value = JSON.parse(text), open = [];
+  // From here on the text is known to be JSON, so a string before a colon is a name.
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '{') open.push(new Set());
+    else if (c === '[') open.push(null);
+    else if (c === '}' || c === ']') open.pop();
+    else if (c === '"') {
+      const start = i;
+      for (i++; text[i] !== '"'; i++) if (text[i] === '\\') i++;
+      let next = i + 1;
+      while (next < text.length && ' \t\r\n'.includes(text[next])) next++;
+      if (text[next] !== ':') continue;
+      const name = JSON.parse(text.slice(start, i + 1)), names = open.at(-1);
+      if (names.has(name)) throw new Error('the name ' + name + ' stands twice in one object');
+      names.add(name);
+    }
+  }
+  return value;
+}
+const utf8 = new TextEncoder();
+const hashText = t => { const s = new Sha256(); s.update(utf8.encode(t)); return s.hex(); };
+const hashBytes = b => { const s = new Sha256(); s.update(b); return s.hex(); };
+const fromBase64 = t => Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0));
+
+const P = 2n ** 255n - 19n, L = 2n ** 252n + 27742317777372353535851937790883648493n;
+const mod = (a, m = P) => { const r = a % m; return r < 0n ? r + m : r; };
+const pow = (b, e) => { let r = 1n; b = mod(b); for (; e; e >>= 1n) { if (e & 1n) r = r * b % P; b = b * b % P; } return r; };
+const D = mod(-121665n * pow(121666n, P - 2n)), I = pow(2n, (P - 1n) / 4n);
+const number = b => b.reduceRight((n, x) => n << 8n | BigInt(x), 0n);
+function recoverX(y, sign) {
+  if (y >= P) return null;
+  const x2 = mod((y * y - 1n) * pow(D * y * y + 1n, P - 2n));
+  if (x2 === 0n) return sign ? null : 0n;
+  let x = pow(x2, (P + 3n) / 8n);
+  if (mod(x * x - x2)) x = x * I % P;
+  if (mod(x * x - x2)) return null;
+  return (x & 1n) !== sign ? P - x : x;
+}
+function point(b) { let y = number(b); const s = y >> 255n; y &= (1n << 255n) - 1n; const x = recoverX(y, s); return x === null ? null : [x, y, 1n, x * y % P]; }
+function add(p, q) {
+  const a = mod((p[1] - p[0]) * (q[1] - q[0])), b = mod((p[1] + p[0]) * (q[1] + q[0])), c = mod(2n * p[3] * q[3] * D), d = mod(2n * p[2] * q[2]);
+  const e = b - a, f = d - c, g = d + c, h = b + a;
+  return [mod(e * f), mod(g * h), mod(f * g), mod(e * h)];
+}
+const mul = (s, p) => { let q = [0n, 1n, 1n, 0n]; for (; s; s >>= 1n) { if (s & 1n) q = add(q, p); p = add(p, p); } return q; };
+const BY = mod(4n * pow(5n, P - 2n)), BX = recoverX(BY, 0n), B = [BX, BY, 1n, BX * BY % P];
+async function signatureOk(pub, message, sig) {
+  if (pub.length !== 32 || sig.length !== 64) return false;
+  const a = point(pub), r = point(sig.slice(0, 32)), s = number(sig.slice(32));
+  if (!a || !r || s >= L) return false;
+  const all = new Uint8Array(64 + message.length); all.set(sig.slice(0, 32)); all.set(pub, 32); all.set(message, 64);
+  const h = number(new Uint8Array(await crypto.subtle.digest('SHA-512', all))) % L;
+  const x = mul(s, B), y = add(r, mul(h, a));
+  return mod(x[0] * y[2] - y[0] * x[2]) === 0n && mod(x[1] * y[2] - y[1] * x[2]) === 0n;
+}
+
+const bytes = async (file, from, to) => new Uint8Array(await file.slice(from, to).arrayBuffer());
+async function readZip(file) {
+  const tail = await bytes(file, Math.max(0, file.size - 22), file.size), t = new DataView(tail.buffer);
+  if (tail.length < 22 || t.getUint32(0, true) !== 0x06054b50) throw new Error('This is not a complete evidence pack.');
+  const from = t.getUint32(16, true), length = t.getUint32(12, true);
+  if (from + length !== file.size - 22) throw new Error('This is not a complete evidence pack.');
+  const dir = await bytes(file, from, from + length), v = new DataView(dir.buffer);
+  const entries = new Map(), problems = [];
+  let count = 0;
+  // To the end of the directory, not as far as the end record counts: other programs show what lies beyond its count.
+  for (let o = 0; o < dir.length; count++) {
+    if (v.getUint32(o, true) !== 0x02014b50) throw new Error('The list of files in the ZIP is damaged.');
+    const nameLength = v.getUint16(o + 28, true), size = v.getUint32(o + 24, true), at = v.getUint32(o + 42, true);
+    const name = new TextDecoder().decode(dir.slice(o + 46, o + 46 + nameLength));
+    if (v.getUint16(o + 10, true) !== 0) throw new Error('This pack was repacked by another program. Use the original ZIP file, or verify.py.');
+    if (entries.has(name)) problems.push('The pack holds two files with the same name.');
+    const local = new DataView((await bytes(file, at, at + 30)).buffer);
+    const start = at + 30 + local.getUint16(26, true) + local.getUint16(28, true);
+    if (new TextDecoder().decode(await bytes(file, at + 30, at + 30 + local.getUint16(26, true))) !== name) problems.push('The pack gives a file two names: ' + name);
+    entries.set(name, { start, size });
+    o += 46 + nameLength + v.getUint16(o + 30, true) + v.getUint16(o + 32, true);
+  }
+  if (count !== t.getUint16(10, true)) problems.push('The ZIP holds ' + count + ' files, but its end record counts ' + t.getUint16(10, true) + '.');
+  return { entries, problems };
+}
+
+// Older checkpoints have no number and a shorter message.
+const checkpointOk = (pub, c) => signatureOk(pub, utf8.encode((c.number == null
+  ? ['echoes-checkpoint-v1', c.chain, c.seq, c.entry_hash, c.at_ms]
+  : ['echoes-checkpoint-v2', c.chain, c.number, c.seq, c.entry_hash, c.entries, c.prev_hash, c.at_ms]).join('\n')), fromBase64(c.signature));
+
+// The certified text and the locked statements must be the ones that the signed audit log names.
+async function recordProblems(read, text, pub, manifest, audit) {
+  const problems = [], originals = manifest.files.filter(f => f.path.startsWith('original/')), logged = audit.entries.filter(e => 'action' in e).map(e => [e.action, parse(e.detail), e.actor.slice(e.actor.indexOf(':') + 1)]);
+  const item = parse(await text('item.json'));
+  if (originals.length !== 1 || originals[0].sha256 !== item.sha256 || originals[0].size !== item.size || manifest.source_sha256 !== item.sha256) problems.push('The original file is not the one that the record of the item names.');
+  if (item.certifications.filter(c => c.reopened_at === null).map(c => c.id).join() !== (manifest.certification ? manifest.certification.id : '')) problems.push('The manifest and the record of the item name different certificates.');
+  const transcript = hashBytes(await read('transcript.canonical.json'));
+  if (transcript !== manifest.moment.transcript_sha256) problems.push('The transcript is not the one that the manifest names.');
+  for (const c of item.certifications) {
+    const sha = c.transcript_sha256;
+    if (sha === null) continue; // certified before hashes were kept
+    if (c.reopened_at === null && sha !== transcript) problems.push('The certificate is about another text than the present one.');
+    const same = logged.filter(([a, d]) => a === 'item.certified' && d.transcript_sha256 === sha);
+    if (!same.length) problems.push('The audit log does not hold the certificate of ' + c.certified_at + '.');
+    else if (!same.some(([, d]) => (d.open_marks ?? null) === (c.open_marks ?? null))) problems.push('The audit log names another number of words in dispute for the certificate of ' + c.certified_at + '.');
+  }
+  for (const s of parse(await text('statements.json')).statements) {
+    const back = (s.sent_back || []).filter(b => b.code !== null), named = logged.filter(([a, d]) => a === 'statement.returned' && d.statement_id === s.id && d.sent_back).map(([, d, by]) => ({ ...d.sent_back, by }));
+    const kept = back.map(b => [b.version, b.content_sha256, b.code, b.signer, b.signatures.map(x => x.signer_role), b.by.id]);
+    if (JSON.stringify(kept) !== JSON.stringify(named.map(n => [n.version, n.content_sha256, n.code, n.signer, n.signed, n.by]))) problems.push('The versions of the statement ' + s.id + ' that were sent back are not the ones that the audit log names.');
+    if (back.some(b => hashText(b.content) !== b.content_sha256)) problems.push('A version of the statement ' + s.id + ' that was sent back was changed.');
+    if (s.status !== 'locked' || s.document === null) continue;
+    if (hashText(s.document) !== s.sha256 || parse(s.document).id !== s.id) problems.push('The locked statement ' + s.id + ' was changed.');
+    if (!await signatureOk(pub, utf8.encode(['echoes-statement-v2', s.id, s.sha256].join('\n')), fromBase64(s.lock_signature))) problems.push('The signature of the locked statement ' + s.id + ' is wrong.');
+    if (!logged.some(([a, d]) => a === 'statement.locked' && d.statement_id === s.id && d.sha256 === s.sha256)) problems.push('The audit log does not hold the lock of the statement ' + s.id + '.');
+  }
+  return problems;
+}
+
+// The report of the device, warnings, acknowledgements, read-backs and speaker marks, held against the audit log. What an
+// earlier version of Echoes did not write there cannot be checked, and is said to be so.
+const flat = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+const bag = rows => flat(rows.map(flat).sort());
+function captureFits(told, item) {
+  const have = item.capture ?? null;
+  if (told === null || have === null) return told === have;
+  const reasons = {};
+  for (const m of have.missing) reasons[m.reason] = (reasons[m.reason] || 0) + 1;
+  if (flat([have.ended_by, have.reason, have.missing.length, reasons]) !== flat([told.ended_by, told.reason, told.missing, told.missing_reasons])) return false;
+  if (!told.sha256) return true;
+  const kept = item.capture_document || '', fields = c => flat([c.started_at, c.ended_at, c.ended_by, c.reason ?? null, c.paused_ms ?? null, c.missing.map(m => [m.start_ms, m.end_ms, m.reason])]);
+  return hashText(kept) === told.sha256 && fields(parse(kept).capture) === fields(have);
+}
+function warningsThatDiffer(told, list, log, unknown) {
+  const expected = log.filter(e => e.action === 'item.warning_raised').map(e => [null, e.detail]), differ = new Set();
+  let have = [...list];
+  // Before warnings about the source were logged by themselves, the report of the device was.
+  if (told && !told.sha256 && (told.ended_by === 'itself' || told.missing > 0)) {
+    const at = have.findIndex(w => w.code === 'recording_interrupted' && w.rendition_id === null && w.params.missing === told.missing && w.params.ended_by_itself === (told.ended_by === 'itself'));
+    if (at < 0) differ.add('recording_interrupted'); else have.splice(at, 1);
+  }
+  // Only the last pass counts, and for each translated file the job that made it.
+  const last = new Map();
+  for (const e of log) if (e.action === 'item.processed') last.set(null, e.detail.warnings); else if (e.action === 'rendition.created') last.set(e.detail.rendition_id, e.detail.warnings);
+  for (const [subject, listed] of last) {
+    if (listed) { expected.push(...listed.map(w => [subject, w])); continue; }
+    const raised = expected.map(([, d]) => d.warning_id);
+    if (have.some(w => w.rendition_id === subject && !raised.includes(w.id))) unknown('warnings of the last pass');
+    have = have.filter(w => w.rendition_id !== subject || raised.includes(w.id));
+  }
+  const ids = new Set(expected.map(([, d]) => d.warning_id).filter(Boolean)), count = new Map();
+  const add = (subject, id, w, n) => { const row = flat([subject, ids.has(id) ? id : null, w.code, w.serious, w.params]), had = count.get(row); count.set(row, [w.code, (had ? had[1] : 0) + n]); };
+  for (const [subject, d] of expected) add(subject, d.warning_id, d, 1);
+  for (const w of have) add(w.rendition_id, w.id, w, -1);
+  for (const [code, n] of count.values()) if (n) differ.add(code);
+  return [...differ].sort();
+}
+function recorded(sha, record, shown) {
+  if (hashText(record || '') !== sha) return false;
+  const kept = parse(record);
+  return Object.entries(shown).every(([name, v]) => name in kept && flat(kept[name]) === flat(v));
+}
+function acknowledgedAsLogged(w, log, unknown) {
+  const e = log.filter(e => e.action === 'item.warning_acknowledged' && e.detail.warning_id === w.id).pop();
+  if (w.acknowledged_at === null || !e) return w.acknowledged_at === null && !e;
+  const by = w.acknowledged_by.id;
+  if (by !== e.by) return false;
+  if (!e.detail.record_sha256) { unknown('notes and times of the acknowledgements'); return true; }
+  return recorded(e.detail.record_sha256, w.record, { warning_id: w.id, note: w.note, at: w.acknowledged_at, by });
+}
+const READ = ['language', 'method', 'interpreter_name', 'corrections', 'confirmed', 'at', 'by'];
+function readbacksFit(s, log, unknown) {
+  const all = s.readbacks;
+  if (bag(all.map(r => [r.version, r.method, r.language, r.corrections.length, r.by.id])) !== bag(log.map(([by, d]) => [d.version, d.method, d.language, d.corrections, by]))) return false;
+  for (const [, d] of log) {
+    if (!d.record_sha256) { unknown('details of the read-backs'); continue; }
+    const r = all.find(r => r.id === d.readback_id);
+    if (!r || !recorded(d.record_sha256, r.record, { ...Object.fromEntries([...READ, 'id', 'version'].map(f => [f, r[f]])), statement_id: s.id, by: r.by.id })) return false;
+  }
+  const last = version => all.filter(r => r.version === version).pop() || null;
+  const asRead = (shown, version, person = p => p) => { const r = last(version); return !r || !shown ? !r && !shown : READ.every(f => flat(shown[f]) === flat(f === 'by' ? person(r[f]) : r[f])); };
+  if (!s.sent_back.every(b => asRead(b.readback, b.version))) return false;
+  if (s.document !== null && !asRead(parse(s.document).readback, s.version, p => p.id)) return false;
+  const now = last(s.version), without = now && now.method !== 'interpreter' && !['draft', 'in_review'].includes(s.status);
+  const dropped = without ? [...new Set(all.filter(r => r.method === 'interpreter' && r.version < s.version).map(r => r.version))].sort((a, b) => a - b) : [];
+  return flat(dropped) === flat(s.interpreter_dropped);
+}
+// Each signature with its version: those of the versions that were sent back, then those that count.
+const everySignature = s => [...(s.sent_back || []).flatMap(b => b.signatures.map(g => [b.version, g])), ...(s.signatures || (s.document && parse(s.document).signatures) || []).map(g => [s.version, g])];
+const withoutHandover = s => everySignature(s).filter(([, g]) => g.signer_role !== 'officer' && g.handed_over !== true);
+function signaturesFit(s, log) {
+  const kept = everySignature(s), logged = new Map(log.map(([by, d]) => [d.signature_id, [by, d]]));
+  for (const [version, g] of kept) {
+    if (!logged.has(g.id)) return false;
+    const [by, d] = logged.get(g.id), told = d.handed_over ?? null, shown = g.handed_over;
+    if (flat([d.version, d.signer_role, d.method, by]) !== flat([version, g.signer_role, g.method, g.recorded_by.id])) return false;
+    // Earlier versions of Echoes wrote it only when it was true, and before that not at all.
+    if ((told === null && shown === true) || (told === true && shown === false) || (told === false && shown !== false)) return false;
+  }
+  const ids = new Set(kept.map(([, g]) => g.id)), versions = new Set([...s.sent_back.map(b => b.version), s.version]);
+  if (log.some(([, d]) => versions.has(d.version) && !ids.has(d.signature_id))) return false;
+  return flat(s.signed_without_handover.map(x => [x.version, x.signature_id, x.signer_role, x.signer_name, x.handed_over])) === flat(withoutHandover(s).map(([version, g]) => [version, g.id, g.signer_role, g.signer_name, g.handed_over]));
+}
+function confirmationsFit(s, log) {
+  const kept = new Set(s.speaker_confirmations.map(c => flat([c.version, c.block_id, c.how, c.by.id]))), row = ([by, d]) => flat([d.version, d.block_id, d.how, by]), named = new Set(log.map(row));
+  // Earlier versions also logged a part that was rewritten and had no link any more, which has no mark in the text.
+  return [...kept].every(r => named.has(r)) && log.filter(([, d]) => d.kept || d.how !== 'rewritten').every(x => kept.has(row(x)));
+}
+const FORM = 'echoes-record-v1';
+const LATER = ['signs']; // kinds of marks that came later: an item that began without them does not have to have them in the log
+const ITEM = ['id', 'title', 'filename', 'kind', 'mime', 'size', 'sha256', 'duration_ms', 'classification', 'uploaded_at', 'uploaded_by', 'certified_at', 'certified_by', 'certification_note', 'last_edited_by', 'legal_hold', 'retention_until', 'languages', 'generation', 'transcript_version', 'capture_document'];
+const CERTIFICATE = ['id', 'pass', 'transcript_version', 'transcript_sha256', 'transcript_format', 'self_certified', 'note', 'open_marks', 'certified_by', 'certified_at', 'reopened_by', 'reopened_at', 'reopen_reason'];
+const SEGMENT = ['segment_id', 'idx', 'start_ms', 'end_ms', 'locator', 'derived_from', 'merged_into', 'revision', 'speaker', 'language'];
+const SIGNS = ['segment_id', 'flags', 'edited', 'words_sha256'];
+const REVISION = ['rev', 'text', 'speaker', 'source', 'action', 'author', 'at', 'reason', 'other_readings'];
+const STATEMENT = ['id', 'status', 'version', 'language', 'template', 'supplementary_to', 'created_at', 'created_by', 'last_edited_by', 'returned_reason', 'content_sha256', 'sha256', 'lock_signature', 'locked_at', 'locked_by', 'versions', 'readbacks', 'interpreter_dropped', 'speaker_confirmations', 'marks_removed', 'speaker_named', 'signatures', 'signed_without_handover', 'sent_back', 'document'];
+const WARNING = ['id', 'rendition_id', 'code', 'serious', 'params', 'acknowledged_by', 'acknowledged_at', 'note'];
+const CALL = ['id', 'purpose', 'provider', 'host', 'model', 'prompt_id', 'prompt_version', 'prompt_sha256', 'input_sha256', 'request_sha256', 'output_sha256', 'input_tokens', 'output_tokens', 'audio_ms', 'latency_ms', 'attempts', 'status', 'error_code', 'policy_decision', 'policy_reason', 'classification', 'requested_by', 'job_id', 'created_at'];
+// What people call a record, and many of its kind.
+const CALLED = {
+  pictures: ['The picture history', 'picture history'],
+  item: ['The record of the item', 'record of the item'], speakers: ['The record of the speakers', 'record of the speakers'], warnings: ['The list of warnings', 'list of warnings'],
+  certificate: ['The certificate %s', 'certificates'], pass: ['Pass %s of the transcript with its revisions', 'passes of the transcript'], signs: ['The list of flags and word times of pass %s of the transcript', 'flags and word times of the transcript'], statement: ['The statement %s', 'statements'], call: ['The model call %s', 'model calls'],
+};
+const fromHex = t => Uint8Array.from(t.match(/../g) || [], x => parseInt(x, 16));
+function hmac(key, message) {
+  const inner = new Uint8Array(64).fill(0x36), outer = new Uint8Array(64).fill(0x5c), a = new Sha256(), b = new Sha256();
+  key.forEach((x, i) => { inner[i] ^= x; outer[i] ^= x; });
+  a.update(inner); a.update(message); b.update(outer); b.update(fromHex(a.hex()));
+  return b.hex();
+}
+// People are given by their ids, because a name can change later.
+function byId(v) {
+  if (typeof v === 'number') return Number.isInteger(v) ? v : v.toFixed(6);
+  if (Array.isArray(v)) return v.map(byId);
+  if (!v || typeof v !== 'object') return v;
+  const names = Object.keys(v);
+  return names.length === 2 && 'id' in v && 'name' in v ? v.id : Object.fromEntries(names.map(k => [k, byId(v[k])]));
+}
+const pick = (v, fields) => fields.map(f => v[f] ?? null);
+// The mark of every record in the pack: a keyed hash of what the pack shows of it.
+async function recordMarks(text, item) {
+  const key = fromHex(item.record_key), marks = new Map(), passes = new Map(), signs = new Map();
+  const add = (name, record) => marks.set(name, hmac(key, utf8.encode(flat([FORM, name, byId(record)]))));
+  add('item', [item.status === 'certified', pick(item, ITEM)]);
+  if (item.picture_history) add('pictures', item.picture_history);
+  add('speakers', [item.speakers, item.speaker_changes]);
+  for (const c of item.certifications) add('certificate:' + c.id, pick(c, CERTIFICATE));
+  const warnings = parse(await text('warnings.json')).warnings.map(w => pick(w, WARNING));
+  if (warnings.length) add('warnings', warnings.sort((a, b) => a[0] < b[0] ? -1 : 1));
+  for (const s of parse(await text('revisions.json')).segments) {
+    if (!passes.has(s.pass)) { passes.set(s.pass, []); signs.set(s.pass, []); }
+    signs.get(s.pass).push(pick(s, SIGNS));
+    passes.get(s.pass).push([pick(s, SEGMENT), s.revisions.map(r => [pick(r, REVISION), r.model_call ? r.model_call.id : null, r.second_model_call ? r.second_model_call.id : null])]);
+  }
+  for (const [number, segments] of passes) add('pass:' + number, segments);
+  // A pack from before does not have them.
+  for (const [number, segments] of signs) if (segments.some(s => !s.includes(null))) add('signs:' + number, segments);
+  for (const s of parse(await text('statements.json')).statements) add('statement:' + s.id, pick(s, STATEMENT));
+  for (const c of parse(await text('model-calls.json')).calls) add('call:' + c.id, c.masking == null ? pick(c, CALL) : [pick(c, CALL), c.masking]);
+  return marks;
+}
+// What Echoes itself found when it held the records against the log, and up to which entry. Null in an earlier pack.
+function recordCheck(manifest, notes, unchecked) {
+  if (!Object.hasOwn(manifest, 'record_check')) { notes.push('This pack does not say whether its records were held against the audit log when it was made. Packs from earlier versions of Echoes do not say it.'); unchecked.push(ALL_RECORDS); return null; }
+  const c = manifest.record_check, texts = l => Array.isArray(l) && l.every(x => typeof x === 'string');
+  if (!exactly(c, ['not_checked', 'problems', 'seq']) || !Number.isInteger(c.seq) || !texts(c.problems) || !texts(c.not_checked)) throw new Error('it does not have the form that Echoes gives it');
+  return c;
+}
+// Holds the mark of every record against the marks that the log names, in both directions.
+async function markProblems(text, audit, checked, unknown) {
+  const item = parse(await text('item.json')), problems = [];
+  const log = audit.entries.filter(e => 'action' in e && e.object_type === 'item' && e.object_id === item.id && (checked === null || e.seq <= checked.seq)).map(e => [e.action, parse(e.detail)]);
+  const told = log.filter(([a]) => a === 'item.created' || a === 'item.stored').map(([, d]) => d).reverse();
+  const sha = told.find(d => d.sha256), size = told.find(d => (d.size ?? null) !== null);
+  if ((sha && sha.sha256 !== item.sha256) || (size && size.size !== item.size)) problems.push('The original file is not the one that the audit log names.');
+  const known = d => !!d.records && d.records.form === FORM, marked = log.filter(([, d]) => known(d)).map(([, d]) => d.records.marks);
+  if (!item.record_key) {
+    if (marked.length || checked !== null) problems.push('The key to the marks in the audit log is missing.');
+    return problems;
+  }
+  // From its first entry on, every record of the item is in the log, of the kinds that were known then.
+  const created = log.find(([a, d]) => a === 'item.created' && known(d));
+  const whole = name => !!created && (!LATER.includes(name.split(':')[0]) || (created[1].records.also || []).includes(name.split(':')[0]));
+  const last = new Map(), broken = new Set();
+  for (const marks of marked) for (const [name, [before, after]] of Object.entries(marks)) {
+    if (last.has(name) ? last.get(name) !== before : whole(name) && before !== null) broken.add(name);
+    last.set(name, after);
+  }
+  const have = await recordMarks(text, item);
+  for (const name of [...new Set([...have.keys(), ...last.keys()])].sort()) {
+    const [kind, number] = name.split(':');
+    if (kind === 'rendition') continue; // translations and summaries are not in a pack
+    const [one, many] = Object.hasOwn(CALLED, kind) ? CALLED[kind] : ['The record ' + name, 'records'], what = one.replace('%s', number);
+    const mark = have.get(name) ?? null, logged = last.get(name) ?? null;
+    if (mark !== null && logged === null && !last.has(name) && !whole(name)) unknown(many);
+    else if (mark !== null && logged === null) problems.push(what + ' is not in the audit log.');
+    else if (mark === null && logged !== null) problems.push(what + ' is missing. The audit log names it.');
+    else if (mark !== logged) problems.push(what + ' is not what the audit log says it was after its last change.');
+    else if (broken.has(name)) problems.push(what + ' was changed between two entries of the audit log.');
+  }
+  return problems;
+}
+
+async function traceProblems(text, audit, manifest, notes, unchecked, said) {
+  const item = parse(await text('item.json')), problems = [], missing = new Set(), unknown = what => { missing.add(what); };
+  const log = audit.entries.filter(e => 'action' in e && e.object_type === 'item' && e.object_id === item.id).map(e => ({ action: e.action, by: e.actor.slice(e.actor.indexOf(':') + 1), detail: parse(e.detail) }));
+  const created = log.find(e => e.action === 'item.created'), told = (created && created.detail.capture) || null;
+  if (!captureFits(told, item)) problems.push('The report of the recording device is not the one that the audit log names.');
+  if (told && !told.sha256) unknown('times in the report of the recording device');
+  const warnings = parse(await text('warnings.json')).warnings, codes = warningsThatDiffer(told, warnings, log, unknown);
+  if (codes.length) problems.push('The warnings about the source are not the ones that the audit log names: ' + codes.join(', ') + '.');
+  for (const w of warnings) if (!acknowledgedAsLogged(w, log, unknown)) problems.push('The acknowledgement of the warning ' + w.code + ' is not the one that the audit log names.');
+  for (const s of parse(await text('statements.json')).statements) {
+    const of = action => log.filter(e => e.action === action && e.detail.statement_id === s.id).map(e => [e.by, e.detail]), sorted = l => [...l].sort();
+    if (!s.readbacks) { unknown('read-backs and speaker marks of the statements'); continue; }
+    const mark = (d, by) => [d.version, d.block_id, d.how, by, sorted(d.segment_ids), sorted(d.moved_to), d.confirmed], name = (d, by) => [d.version, d.segment_id, sorted(d.block_ids), d.speaker, by];
+    for (const [what, fits] of [
+      ['read-backs', readbacksFit(s, of('statement.read_back'), unknown)],
+      ['signatures', !s.signatures || signaturesFit(s, of('statement.signed'))],
+      ['speaker confirmations', confirmationsFit(s, of('statement.speaker_confirmed'))],
+      ['removed speaker marks', bag(s.marks_removed.map(m => mark(m, m.by.id))) === bag(of('statement.speaker_mark_removed').map(([by, d]) => mark(d, by)))],
+      ['speaker names', bag(s.speaker_named.map(n => name(n, n.by.id))) === bag(of('statement.speaker_named').map(([by, d]) => name(d, by)))],
+    ]) if (!fits) problems.push('The ' + what + ' of the statement ' + s.id + ' are not the ones that the audit log names.');
+  }
+  const checked = recordCheck(manifest, notes, unchecked);
+  problems.push(...await markProblems(text, audit, checked, unknown));
+  if (checked !== null) {
+    problems.push(...checked.problems.filter(p => !problems.includes(p) && !said.includes(p)).map(p => 'When this pack was made, Echoes itself found: ' + p));
+    checked.not_checked.forEach(unknown);
+  }
+  for (const what of missing) notes.push('Not checkable: the ' + what + '. An earlier version of Echoes did not write enough about them into the audit log.');
+  unchecked.push(...missing);
+  return problems;
+}
+
+async function auditProblems(pub, audit) {
+  const problems = [], fields = ['department_id', 'actor', 'action', 'object_type', 'object_id', 'detail', 'at_ms', 'request_id'];
+  let previous = audit.start_prev_hash, seq = audit.start_seq;
+  for (const e of audit.entries) {
+    if ('action' in e && hashText(fields.map(f => e[f] === null ? '' : String(e[f])).join('\n')) !== e.body_hash) problems.push('Audit entry ' + e.seq + ' was changed.');
+    if (e.seq !== seq) { problems.push('Audit entry ' + seq + ' is missing.'); break; }
+    previous = hashText(seq + '\n' + previous + '\n' + e.body_hash);
+    seq++;
+  }
+  const c = audit.checkpoint;
+  if (previous !== c.entry_hash || seq - 1 !== c.seq) problems.push('The audit entries do not lead to the signed checkpoint.');
+  if (!await checkpointOk(pub, c)) problems.push('The signature of the audit checkpoint is wrong.');
+  const s = audit.start_checkpoint;
+  if (s) {
+    if (s.chain !== c.chain || s.seq + 1 !== audit.start_seq || s.entry_hash !== audit.start_prev_hash) problems.push('The audit entries do not begin at the signed checkpoint before them.');
+    if (!await checkpointOk(pub, s)) problems.push('The signature of the audit checkpoint before the entries is wrong.');
+  } else if (s === null && (audit.start_seq !== 1 || audit.start_prev_hash !== 'genesis')) problems.push('The audit entries do not begin at the start of the log.');
+  return problems;
+}
+
+// What a reader has to know besides the verdict: whether a person stands behind the text.
+async function summary(entries, text) {
+  const item = parse(await text('item.json')), all = item.certifications || [], now = all.find(c => c.reopened_at === null), who = p => p ? p.name : 'unknown', lines = [];
+  if (now) {
+    lines.push('CERTIFIED by ' + who(now.certified_by) + ' at ' + now.certified_at);
+    if (now.self_certified) lines.push('The person who certified it had also worked on the text.');
+    lines.push('Words in dispute that were left open: ' + (now.open_marks ?? 'not recorded'));
+    if (now.note) lines.push('Note of the certifier: ' + now.note);
+  } else if (!all.length && item.certified_at) lines.push('CERTIFIED by ' + who(item.certified_by) + ' at ' + item.certified_at);
+  else lines.push('NOT CERTIFIED. No person has confirmed that the text is what was said or written.');
+  for (const c of all) if (c.reopened_at !== null) lines.push('A certificate by ' + who(c.certified_by) + ' at ' + c.certified_at + ' was taken back by ' + who(c.reopened_by) + ' at ' + c.reopened_at + '.');
+  const c = item.capture;
+  if (c) lines.push('The recording device reported: ' + (c.ended_by === 'person' ? 'ended by a person' : 'ended by itself (' + c.reason + ')') + ', ' + (c.missing.length ? 'places where sound is missing or silent: ' + c.missing.length + ', about ' + c.missing_ms + ' ms together (it can be missing in short pieces, spread over the time before each place)' : 'nothing missing') + '. This is what the device says. Echoes did not measure it.');
+  else if (['audio', 'video'].includes(item.kind)) lines.push('No recording device reported anything about interruptions of this recording. That does not say that there were none.');
+  if (entries.has('warnings.json')) {
+    const serious = parse(await text('warnings.json')).warnings.filter(w => w.serious);
+    for (const { code, params: p } of serious) {
+      if (code === 'earlier_interruption_reported') lines.push('AN EARLIER UPLOAD of this recording came with a report of an interruption: places where sound is missing or silent: ' + p.missing + ', about ' + p.missing_ms + ' ms together (it can be missing in short pieces, spread over the time before each place)' + (p.ended_by_itself ? ', ended by itself' : '') + '. ' + (p.report_given ? 'The report that came with this file is another one' : 'No report came with this file') + '.');
+      if (code === 'recording_length_differs') lines.push('By the report of the device the recording is ' + p.reported_ms + ' ms long. The file is ' + p.measured_ms + ' ms long.');
+    }
+    lines.push('Serious warnings about the source: ' + serious.length + ', acknowledged: ' + serious.filter(w => w.acknowledged_at !== null).length);
+  }
+  const statements = entries.has('statements.json') ? parse(await text('statements.json')).statements || [] : [];
+  for (const s of statements) {
+    lines.push('Statement ' + s.id + ': ' + (s.status === 'locked' ? 'LOCKED' : 'not locked (' + s.status + ')') + ', version ' + s.version);
+    for (const b of s.sent_back || []) lines.push('Version ' + b.version + ' of it was SENT BACK by ' + who(b.by) + ' at ' + b.at + ': ' + (b.code || 'no code') + (b.signer ? ' (' + b.signer + ')' : '') + '. It had been signed by: ' + (b.signatures.map(x => x.signer_role).join(', ') || 'nobody') + '.');
+    if ((s.interpreter_dropped || []).length) lines.push('READ BACK WITHOUT AN INTERPRETER, although an earlier version was read back through one: version ' + s.interpreter_dropped.join(', ') + '.');
+    for (const [version, g] of withoutHandover(s)) lines.push(g.handed_over === false
+      ? 'SIGNED WITHOUT A HANDOVER: the signature of the ' + g.signer_role + ' (' + g.signer_name + ') under version ' + version + " of it was given in the officer's own session. Only the officer says who signed."
+      : 'Not known whether the ' + g.signer_role + ' (' + g.signer_name + ') signed version ' + version + ' of it on a device that had been handed over. It was not written down.');
+    for (const o of (s.document && parse(s.document).other_unlocked) || []) lines.push('When it was locked, ANOTHER STATEMENT of the same item was not: ' + o.id + ' (' + o.status + ', version ' + o.version + ').');
+    for (const c of s.speaker_confirmations || []) lines.push('Nobody knew who said the words behind part ' + c.block_id + ' of it. ' + who(c.by) + ' ' + ({ confirmed: 'confirmed it', rewritten: 'rewrote it', readback: 'recorded a correction of it while it was read back' }[c.how] || c.how) + ' at ' + c.at + ', version ' + c.version + '.');
+    for (const n of s.speaker_named || []) lines.push(who(n.by) + ' named ' + n.speaker + ' at ' + n.at + ' as the speaker of words that nobody was known to have said, behind part ' + n.block_ids.join(', ') + ' of it.');
+    for (const m of s.marks_removed || []) lines.push(who(m.by) + ' ' + (m.how === 'block_removed' ? 'removed' : 'rewrote without its link') + ' part ' + m.block_id + ' of it at ' + m.at + ', version ' + m.version + ', which rested on words of an unknown speaker. ' + (m.moved_to.length ? 'The mark is now on part ' + m.moved_to.join(', ') + '.' : 'No part has the mark now.'));
+  }
+  if (!statements.length) lines.push('Statements: none');
+  return lines;
+}
+
+const CHANGED = 'Changed or damaged', OTHER_KEY = 'Not signed by this Echoes. The contents match the signature, but the signature was made with another key.', LOG_FAILED = 'Unchanged since it was signed, but NOT confirmed: the audit log that it comes from failed its check', LOG_FAILED_MS = 'Tidak berubah sejak ditandatangani, tetapi TIDAK disahkan: log audit asalnya gagal dalam semakan', RECORD_FAILED = 'Unchanged since it was signed, but NOT confirmed: its records contradict the audit log', RECORD_FAILED_MS = 'Tidak berubah sejak ditandatangani, tetapi TIDAK disahkan: rekodnya bercanggah dengan log audit', NOT_ALL = 'Genuine, but not fully checked: unchanged and signed by this Echoes, but the audit log does not say enough about some of its records', NOT_ALL_MS = 'Tulen, tetapi tidak disemak sepenuhnya: tidak berubah dan ditandatangani oleh Echoes ini, tetapi log audit tidak menyatakan cukup tentang sebahagian rekodnya', UNCONFIRMED = 'Complete and unchanged since it was signed, but the signer is NOT confirmed', CONFIRMED = 'Complete, unchanged and signed by this Echoes';
+
+const WHERE = 'Anybody can make a pack like this and sign it with a key of their own. To confirm the signer, get the key fingerprint from the organisation itself, not from this pack: it is at https://<address of its Echoes>/verify/, with a copy of this check that did not come with the pack, and on the Governance page there. Then enter it above.';
+
+// What could not be held against the audit log, and its name in Malay.
+const ALL_RECORDS = 'all records of the item', THE_LOGS = 'the audit logs themselves';
+const UNCHECKED_MS = new Map([
+  [ALL_RECORDS, 'semua rekod item'], [THE_LOGS, 'log audit itu sendiri'], ['record of the item', 'rekod item'], ['record of the speakers', 'rekod penutur'], ['picture history', 'sejarah gambar'], ['list of warnings', 'senarai amaran'],
+  ['certificates', 'pengesahan'], ['passes of the transcript', 'pusingan transkrip'], ['flags and word times of the transcript', 'tanda dan masa perkataan dalam transkrip'], ['statements', 'pernyataan'], ['model calls', 'panggilan model'], ['records', 'rekod'],
+  ['times in the report of the recording device', 'masa dalam laporan peranti rakaman'], ['warnings of the last pass', 'amaran pusingan terakhir'], ['notes and times of the acknowledgements', 'catatan dan masa pengambilan maklum amaran'],
+  ['details of the read-backs', 'butiran pembacaan semula'], ['read-backs and speaker marks of the statements', 'pembacaan semula dan tanda penutur dalam pernyataan'],
+]);
+const uncheckedLines = all => all.length ? [
+  'NOT CHECKED: ' + all.join(', ') + '. Nothing speaks against them, but this pack cannot show that nobody changed them before it was signed.',
+  'TIDAK DISEMAK: ' + all.map(u => UNCHECKED_MS.get(u) || u).join(', ') + '. Tiada apa-apa yang menyangkalnya, tetapi pakej ini tidak dapat menunjukkan bahawa tiada sesiapa mengubahnya sebelum ditandatangani.',
+] : [];
+
+// What the server can have found, in English and in Malay.
+const FINDINGS = new Map([
+  ['entry_changed', ['an entry or a signed checkpoint was changed or removed', 'satu catatan atau titik semak bertandatangan telah diubah atau dibuang']],
+  ['shortened', ['entries are missing from the end', 'catatan di hujung log telah hilang']],
+  ['no_checkpoint', ['it has not been signed', 'log itu belum ditandatangani']],
+  ['checkpoint_missing', ['a signed checkpoint is missing', 'satu titik semak bertandatangan telah hilang']],
+  ['not_checked', ['it could not be checked', 'log itu tidak dapat disemak']],
+]);
+const exactly = (v, names) => !!v && typeof v === 'object' && Object.keys(v).sort().join() === names.join();
+// Whether it is a time as Echoes writes it, and one that there is. Date makes 2 March of 30 February without a word.
+function timeOk(at) {
+  if (typeof at !== 'string' || !/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?Z$/.test(at)) return false;
+  const time = new Date(at.slice(0, 19) + 'Z');
+  return !isNaN(time) && time.toISOString().slice(0, 19) === at.slice(0, 19);
+}
+// Whether the finding about one log has the form that Echoes gives it.
+function chainOk(v) {
+  if (!exactly(v, ['broken_at', 'problem', 'valid']) || typeof v.valid !== 'boolean') return false;
+  const { problem, broken_at: at } = v;
+  return v.valid ? problem === null && at === null : typeof problem === 'string' && problem !== '' && (at === null || Number.isInteger(at));
+}
+// What the server found when it checked its audit logs, right before it made the pack.
+function logProblems(manifest, log, notes, unchecked) {
+  if (!Object.hasOwn(manifest, 'audit_check')) { notes.push('This pack does not say whether the audit logs passed their check when it was made. Packs from earlier versions of Echoes do not say it.'); unchecked.push(THE_LOGS); return []; }
+  const c = manifest.audit_check;
+  if (!exactly(c, ['checked_at', 'department', 'platform']) || !timeOk(c.checked_at) || !chainOk(c.department) || !chainOk(c.platform)) return ['What the pack says about the check of the audit logs cannot be read.'];
+  const at = c.checked_at;
+  for (const [name, en, ms] of [['department', 'of the department', 'jabatan'], ['platform', 'of the whole system', 'seluruh sistem']]) {
+    const v = c[name];
+    if (v.valid) continue;
+    const words = FINDINGS.get(v.problem) || [v.problem, v.problem], n = v.broken_at;
+    log.push('WARNING: The audit log ' + en + ' FAILED ITS CHECK at ' + at + ', when this pack was made: ' + words[0] + (n === null ? '' : ' (entry ' + n + ')') + '. What it says about this item cannot be relied on until the organisation has looked into it.');
+    log.push('AMARAN: Log audit ' + ms + ' GAGAL DALAM SEMAKAN pada ' + at + ', semasa pakej ini dibuat: ' + words[1] + (n === null ? '' : ' (catatan ' + n + ')') + '. Apa yang dinyatakannya tentang item ini tidak boleh dipercayai sehingga organisasi menyiasatnya.');
+  }
+  if (!log.length) notes.push('The audit logs of the department and of the whole system passed their check at ' + at + ', when this pack was made.');
+  return [];
+}
+
+// A pack is made by strangers, so any failure while reading it is a finding too.
+async function check(file, entered, progress) {
+  const problems = [], about = [], facts = [], notes = [], log = [], records = [], unchecked = [], typed = entered.replace(/[\s:]/g, '').toLowerCase(), wanted = /^[0-9a-f]{64}$/.test(typed) ? typed : '';
+  if (typed && !wanted) notes.push('What was entered is not a key fingerprint. It has 64 characters, 0 to 9 and a to f.');
+  let other = false;
+  const attempt = async (what, work) => { try { problems.push(...await work()); } catch (e) { problems.push(what + ' cannot be read (' + (e && e.message) + ').'); } };
+  await attempt('The file', async () => {
+    const { entries, problems: found } = await readZip(file);
+    problems.push(...found);
+    const read = name => { const e = entries.get(name); if (!e) throw new Error('missing: ' + name); return bytes(file, e.start, e.start + e.size); };
+    const text = async name => new TextDecoder().decode(await read(name));
+    const pub = fromBase64(await text('public-key.txt')), fingerprint = hashBytes(pub), manifestBytes = await read('manifest.json');
+    facts.push(['Key fingerprint of the signer:', fingerprint]);
+    other = !!wanted && wanted !== fingerprint;
+    if (!await signatureOk(pub, manifestBytes, fromBase64(await text('manifest.sig')))) problems.push('The signature of the manifest is wrong.');
+    const manifest = parse(new TextDecoder().decode(manifestBytes)), listed = new Set(['manifest.json', 'manifest.sig', 'public-key.txt']);
+    facts.push(['Item:', manifest.item_id], ['SHA-256 of the original file:', manifest.source_sha256], ['Made at:', manifest.generated_at]);
+    await attempt('What the pack says about the check of the audit logs', async () => logProblems(manifest, log, notes, unchecked));
+    await attempt('The list of files', async () => {
+      for (const f of manifest.files) {
+        listed.add(f.path);
+        const e = entries.get(f.path);
+        if (!e) { problems.push('Missing: ' + f.path); continue; }
+        progress(f.path);
+        const sha = new Sha256();
+        for (let at = 0; at < e.size; at += 4194304) sha.update(await bytes(file, e.start + at, e.start + Math.min(e.size, at + 4194304)));
+        if (sha.hex() !== f.sha256 || e.size !== f.size) problems.push('Changed: ' + f.path);
+      }
+      // The signer wrote down what a pack of this kind has to hold.
+      for (const name of manifest.required_files || []) if (!listed.has(name) || !entries.has(name) && !manifest.files.some(f => f.path === name)) problems.push('Missing: ' + name);
+      return [...entries.keys()].filter(name => !listed.has(name)).map(name => 'Not listed in the manifest: ' + name);
+    });
+    progress('audit.json');
+    let audit;
+    await attempt('The audit extract', async () => { audit = parse(await text('audit.json')); return auditProblems(pub, audit); });
+    if (manifest.format !== 'echoes-evidence-v1') {
+      // What cannot be read is damaged. What can be read and contradicts the log was so when it was signed.
+      await attempt('The record of the item', async () => { records.push(...await recordProblems(read, text, pub, manifest, audit)); return []; });
+      await attempt('What the audit log says about the item', async () => { records.push(...await traceProblems(text, audit, manifest, notes, unchecked, [...records])); return []; });
+    } else unchecked.push(ALL_RECORDS);
+    await attempt('What the pack says about the text', async () => { about.push(...await summary(entries, text)); return []; });
+    return [];
+  });
+  if (problems.length && other) problems.push('It was also signed with another key than the one whose fingerprint was entered.');
+  const verdict = problems.length ? CHANGED : other ? OTHER_KEY : log.length ? LOG_FAILED : records.length ? RECORD_FAILED : !wanted ? UNCONFIRMED : unchecked.length ? NOT_ALL : CONFIRMED;
+  problems.push(...records);
+  if (verdict === LOG_FAILED || verdict === RECORD_FAILED) notes.push(wanted ? 'It was signed with the key whose fingerprint was entered.' : WHERE);
+  return { verdict, log, problems, unchecked: verdict === CHANGED || verdict === OTHER_KEY ? [] : uncheckedLines(unchecked), about, facts, notes };
+}
+
+const verdict = document.getElementById('verdict'), detail = document.getElementById('detail'), chosen = document.getElementById('file'), print = document.getElementById('print');
+const say = (text, look) => { const p = document.createElement('p'); p.textContent = text; p.className = look || ''; detail.append(p); return p; };
+let turn = 0;
+async function run() {
+  const file = chosen.files[0], mine = ++turn;
+  if (!file) return;
+  detail.replaceChildren(); verdict.className = ''; verdict.textContent = 'Checking...';
+  const r = await check(file, print.value, name => { if (mine === turn) verdict.textContent = 'Checking ' + name; });
+  if (mine !== turn) return;
+  verdict.className = { [CHANGED]: 'bad', [OTHER_KEY]: 'bad', [LOG_FAILED]: 'bad', [RECORD_FAILED]: 'bad', [UNCONFIRMED]: 'open', [NOT_ALL]: 'open', [CONFIRMED]: 'ok' }[r.verdict];
+  verdict.textContent = r.verdict;
+  if (r.verdict === LOG_FAILED) say(LOG_FAILED_MS, 'bad strong');
+  if (r.verdict === RECORD_FAILED) say(RECORD_FAILED_MS, 'bad strong');
+  if (r.verdict === NOT_ALL) say(NOT_ALL_MS, 'open strong');
+  r.log.forEach(line => say(line, 'bad'));
+  r.problems.forEach(p => say('Problem: ' + p, 'bad'));
+  r.unchecked.forEach(line => say(line, 'open'));
+  r.notes.forEach(n => say(n));
+  if (r.verdict === UNCONFIRMED) say(WHERE);
+  if (r.verdict === OTHER_KEY) say('Compare the fingerprint that was entered with the one the organisation gives. If it is right, this pack does not come from its Echoes.');
+  if (r.about.length && [CHANGED, OTHER_KEY].includes(r.verdict)) say('The pack says the following. Do not rely on it.');
+  r.about.forEach((line, i) => say(line, i ? '' : 'strong'));
+  for (const [label, value] of r.facts) { const c = document.createElement('code'); c.textContent = value; say(label + ' ').append(c); }
+}
+chosen.addEventListener('change', run);
+print.addEventListener('change', run);
+</script>
+</body>
+</html>

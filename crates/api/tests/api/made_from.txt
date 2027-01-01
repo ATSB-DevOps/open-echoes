@@ -1,0 +1,143 @@
+# Which files are older after which change, and why. Written from CONTRACT.md, section 38; tests/api/older.rs makes every kind of
+# file of a recording, and a translated file of a document, does what the line says, asks for all of them, and compares. A line
+# that differs ends the test. Whoever changes an answer changes it here and in section 38. Every route that changes something
+# is either in a line of the table or in the list at the end, by its whole name, or the test ends: a new route needs an answer.
+#
+# transcript   docx, pdf, txt, json, srt and vtt of the transcript, which always give the same answer
+# translation+, summary+, extraction+   exports of these; statement: its paper; 90A: the sheet; pack: the evidence pack
+# file         a translated file (of a document)
+# translation, summary, extraction      what Echoes shows itself
+#
+# .  not older    -  cannot be done there    !  stale: an export or a download is refused with 409 until it is asked for expressly
+# w transcript   s speakers   p particulars   n notices   c certification   t translation   k corrections   S statement   e evidence
+#
+# change | route | transcript translation+ summary+ extraction+ statement 90A pack file | translation summary extraction
+
+look at everything | GET | . . . . . . . . | . . .
+
+edit the words | PATCH /segments/{id} | w w w w . we we w! | w! w! w!
+edit the words of a cited part | PATCH /segments/{id} | w w w w . we we w! | w! w! w!
+give a part to another speaker | PATCH /segments/{id} | s s s s . e se - | s! s! s!
+give it to another speaker and back | PATCH /segments/{id} | s s s s . e se - | s! s! s!
+edit the words and the speaker | PATCH /segments/{id} | ws ws ws ws . we wse - | ws! ws! ws!
+keep the words in dispute | PATCH /segments/{id} | w w w w . we we w! | w! . .
+settle one place in dispute | PATCH /segments/{id} | w w w w . we we w! | w! . .
+say who the unknown speaker is | PATCH /segments/{id} | s s s s S e sSe - | s! s! s!
+send the same words and speaker | PATCH /segments/{id} | . . . . . . . . | . . .
+split a part | POST /segments/{id}/split | w w w w . we we - | w! w! w!
+split a cited part | POST /segments/{id}/split | w w w w w we we - | w! w! w!
+join two cited parts | POST /segments/{id}/merge-next | w w w w w we we - | w! w! w!
+name a speaker | PUT /items/{id}/speakers | s s s s . . s - | . . .
+transcribe again | POST /items/{id}/reprocess | wsn wsn wsn wsn wn wne wsne wn! | ws! ws! ws!
+
+correct a translation | PATCH /renditions/{id}/segments/{segment_id} | . k . . . . k k! | . . .
+go over a line whose source changed | PATCH /renditions/{id}/segments/{segment_id} | . k . . . . k k! | . w! w!
+translate anew | POST /items/{id}/renditions | . . . . . . t t | . . .
+make another summary | POST /items/{id}/renditions | . . . . . . . . | . . .
+make another extraction | POST /items/{id}/renditions | . . . . . . . . | . . .
+make another translated file | POST /items/{id}/renditions | . . . . . . . . | . . .
+
+change the title | PATCH /items/{id} | p p p p p p p . | . . .
+change the classification | PATCH /items/{id} | p p p p p p p . | . . .
+hold, restrict, keep longer | PATCH /items/{id} | . . . . . . . . | . . .
+choose who may open it | PUT /items/{id}/acl | . . . . . . . . | . . .
+rename the workspace | PATCH /workspaces/{id} | p p p p p p p . | . . .
+rename the department | PATCH /departments/{id} | p p p p p p p . | . . .
+rename an account | PATCH /users/{id} | . . . . . . . . | . . .
+acknowledge a warning | POST /items/{id}/warnings/{warning_id}/acknowledge | n n n n n n n n | . . .
+certify | POST /items/{id}/certify | c c c c . c c . | . . .
+reopen | POST /items/{id}/reopen | c c c c . c c . | . . .
+
+save the statement | PUT /statements/{id} | . . . . S . S - | . . .
+confirm words of an unknown speaker | POST /statements/{id}/confirm-speaker | . . . . S . S - | . . .
+submit the statement | POST /statements/{id}/submit | . . . . S . S - | . . .
+read it back | POST /statements/{id}/readback | . . . . S . S - | . . .
+sign it | POST /statements/{id}/sign | . . . . S . S - | . . .
+send it back | POST /statements/{id}/return | . . . . S . S - | . . .
+lock it | POST /statements/{id}/lock | . . . . S . S - | . . .
+begin another statement | POST /items/{id}/statements | . . . . S . S - | . . .
+begin a supplementary statement | POST /statements/{id}/supplementary | . . . . S . S - | . . .
+change the template | PATCH /templates/{id} | . . . . . . . - | . . .
+
+## Routes that no file is made from
+POST /setup: before there is anything
+POST /auth/login: signing in
+POST /auth/totp: signing in
+POST /auth/code: signing in
+POST /auth/code/resend: signing in
+POST /auth/invite/accept: signing in
+POST /auth/reset/request: signing in
+POST /auth/reset/complete: signing in
+POST /auth/step-up: signing in
+POST /auth/oidc/backchannel-logout: signing in
+POST /auth/logout: signing in
+PATCH /me: an account
+POST /me/active: an account
+POST /me/handover: an account
+POST /me/handover/end: an account
+DELETE /me/sessions/{id}: an account
+POST /me/password: an account
+PUT /me/mfa: an account
+POST /me/mfa/totp/begin: an account
+POST /users: an account, apart from its name above
+POST /users/{id}/invite: an account, apart from its name above
+POST /users/{id}/reset-mfa: an account, apart from its name above
+POST /users/{id}/reset-password: an account, apart from its name above
+DELETE /users/{id}/sessions: an account, apart from its name above
+POST /departments: a new department
+POST /workspaces: a new workspace
+POST /grants: who has access is in no file
+DELETE /grants/{id}: who has access is in no file
+POST /grants/{id}/confirm: who has access is in no file
+POST /oidc-rules: who has access is in no file
+DELETE /oidc-rules/{id}: who has access is in no file
+POST /oidc-rules/{id}/approve: who has access is in no file
+POST /access-restorations/{id}/approve: who has access is in no file
+POST /departments/{id}/admin-proposals: who has access is in no file
+POST /admin-proposals/{id}/approve: who has access is in no file
+POST /admin-proposals/{id}/object: who has access is in no file
+POST /break-glass: who has access is in no file
+POST /break-glass/{id}/end: who has access is in no file
+PATCH /settings/ai: of the installation
+POST /settings/ai/test: of the installation
+PATCH /settings/sign-in: of the installation
+PATCH /settings/mail: of the installation
+POST /settings/mail/test: of the installation
+POST /settings/mail/confirm: of the installation
+POST /items: a new item
+POST /items/url: a new item
+POST /items/{id}/dispose: takes every file away; its certificate has a test of its own
+POST /search: a question
+POST /batches: new items
+PATCH /batches/{id}: the name of a batch is in no file
+POST /batches/{id}/files/{file_id}/upload: a new item
+POST /batches/{id}/stop: work that has not ended has no file yet
+POST /batches/{id}/retry: an attempt notes again what it is made from
+POST /uploads: a new item
+DELETE /uploads/{id}: a new item
+PUT /uploads/{id}/parts/{n}: a new item
+POST /uploads/{id}/complete: a new item
+POST /templates: a statement has its own copy
+POST /items/{id}/exports: makes a file, which the first line of the table does
+POST /jobs/{id}/cancel: work that has not ended has no file yet
+POST /jobs/{id}/retry: an attempt notes again what it is made from
+POST /glossary: goes to the models with the next work, and is in no file
+DELETE /glossary/{id}: goes to the models with the next work, and is in no file
+POST /audit/checkpoint: no file is made from the log
+POST /verify-file: a question
+POST /service-accounts: who has access is in no file
+PATCH /service-accounts/{id}: who has access is in no file
+POST /service-accounts/{id}/keys: who has access is in no file
+DELETE /service-accounts/{id}/keys/{key_id}: who has access is in no file
+POST /webhooks: of the installation
+DELETE /webhooks/{id}: of the installation
+POST /webhooks/{id}/test: of the installation
+POST /alerts/{id}/acknowledge: of the installation
+POST /reports/{kind}/run: a report states its own time
+POST /reports/schedules: a report states its own time
+DELETE /reports/schedules/{id}: a report states its own time
+POST /items/{id}/describe-pictures: independent new set from an immutable source
+POST /pictures/{id}/describe: identifies a picture of the current set
+PATCH /pictures/{id}: expected_revision on the independent picture history, checked by the picture suite
+POST /items/{id}/masks: affects new redacted copies only, checked against mask_version
+POST /departments/{id}/mask-rules: affects future calls and new redacted copies

@@ -1,0 +1,131 @@
+# Whoever saves something about a thing that others can change names the state of it that he saw, and gets 409 when that is not
+# the present one. Written from CONTRACT.md, section 39. tests/api/seen.rs does what each line says: it reads everything, leaves
+# each field out (400), lets somebody else change the thing, sends the old request (refused, nothing saved), and reads again
+# and sends it once more (done). Every route that changes something stands in the table or in the list at the end.
+#
+# what he refers to, and what happens to it meanwhile | route | fields that name it | answer
+
+the source line beside his correction is edited | PATCH /renditions/{id}/segments/{segment_id} | expected_source_revision | seen_changed
+the source line beside his correction goes to another speaker | PATCH /renditions/{id}/segments/{segment_id} | expected_source_revision | seen_changed
+the picture is checked | PATCH /pictures/{id} | expected_revision | revision_conflict
+the translated line is corrected | PATCH /renditions/{id}/segments/{segment_id} | expected_revision | revision_conflict
+the part is edited | PATCH /segments/{id} | expected_revision | revision_conflict
+the speaker he chooses gets another name | PATCH /segments/{id} | expected_speaker_revision | seen_changed
+the part is edited before it is split | POST /segments/{id}/split | expected_revision | revision_conflict
+the part is edited before it is joined | POST /segments/{id}/merge-next | expected_revision | revision_conflict
+the part after it is edited before they are joined | POST /segments/{id}/merge-next | next_id expected_next_revision | seen_changed
+the speaker is named | PUT /items/{id}/speakers | expected_revision | seen_changed
+the labels come from a new pass | PUT /items/{id}/speakers | expected_revision | seen_changed
+the statement is saved | PUT /statements/{id} | expected_version | version_conflict
+a cited part is edited | PUT /statements/{id} | seen_segments | seen_changed
+the statement is saved before the speaker is confirmed | POST /statements/{id}/confirm-speaker | expected_version | version_conflict
+the words of the unknown speaker are edited | POST /statements/{id}/confirm-speaker | seen_segments | seen_changed
+the statement is saved before it is submitted | POST /statements/{id}/submit | expected_version | version_conflict
+the statement is sent back and written anew before the read-back | POST /statements/{id}/readback | expected_version | version_conflict
+the statement is sent back and written anew before it is signed | POST /statements/{id}/sign | expected_version | version_conflict
+the statement is sent back and written anew before it is locked | POST /statements/{id}/lock | expected_version | version_conflict
+another signature comes before it is locked | POST /statements/{id}/lock | expected_signatures | seen_changed
+the statement is written anew before it is sent back | POST /statements/{id}/return | expected_version | version_conflict
+it is signed before it is sent back | POST /statements/{id}/return | expected_signatures | seen_changed
+the text is edited before it is certified | POST /items/{id}/certify | expected_transcript_version | transcript_changed
+a word in dispute is settled before it is certified | POST /items/{id}/certify | expected_transcript_version | transcript_changed
+a speaker is named before it is certified | POST /items/{id}/certify | expected_transcript_version | transcript_changed
+a warning is answered before it is certified | POST /items/{id}/certify | warnings_read | seen_changed
+it is certified anew before the certification is taken back | POST /items/{id}/reopen | expected_certification_id | seen_changed
+the text is edited before everything is destroyed | POST /items/{id}/dispose | expected_state | seen_changed
+somebody is let in before everything is destroyed | POST /items/{id}/dispose | expected_state | seen_changed
+it is restricted before everything is destroyed | POST /items/{id}/dispose | expected_state | seen_changed
+a warning is answered before everything is destroyed | POST /items/{id}/dispose | expected_state | seen_changed
+the warning is answered | POST /items/{id}/warnings/{warning_id}/acknowledge | - | already_acknowledged
+the warning is one of an earlier pass | POST /items/{id}/warnings/{warning_id}/acknowledge | - | not_found
+
+## Routes that say nothing about a thing that others could have changed unseen
+POST /setup: something new
+POST /auth/login: signing in
+POST /auth/totp: signing in
+POST /auth/code: signing in
+POST /auth/code/resend: signing in
+POST /auth/invite/accept: signing in
+POST /auth/reset/request: signing in
+POST /auth/reset/complete: signing in
+POST /auth/step-up: signing in
+POST /auth/oidc/backchannel-logout: signing in
+POST /auth/logout: signing in
+PATCH /me: puts its own value in the place of another; the log keeps both
+POST /me/active: the own account
+POST /me/handover: names the version of the statement that is handed over; handover.rs
+POST /me/handover/end: ends it, whatever its state
+DELETE /me/sessions/{id}: ends it, whatever its state
+POST /me/password: the own account
+PUT /me/mfa: puts its own value in the place of another; the log keeps both
+POST /me/mfa/totp/begin: the own account
+POST /users: something new
+PATCH /users/{id}: puts its own value in the place of another; the log keeps both
+POST /users/{id}/invite: acts on the account, whatever its state
+POST /users/{id}/reset-mfa: acts on the account, whatever its state
+POST /users/{id}/reset-password: acts on the account, whatever its state
+DELETE /users/{id}/sessions: acts on the account, whatever its state
+POST /departments: something new
+PATCH /departments/{id}: puts its own value in the place of another; the log keeps both
+POST /workspaces: something new
+PATCH /workspaces/{id}: puts its own value in the place of another; the log keeps both
+POST /grants: something new
+DELETE /grants/{id}: ends it, whatever its state
+POST /grants/{id}/confirm: an offer never changes: another role or address is another offer with another id
+POST /oidc-rules: something new
+DELETE /oidc-rules/{id}: ends it, whatever its state
+POST /oidc-rules/{id}/approve: the rule never changes: another group or role is another rule
+POST /access-restorations/{id}/approve: says that the account is in the right hands, whatever it was reset for
+POST /departments/{id}/admin-proposals: something new
+POST /admin-proposals/{id}/approve: the proposal never changes: another person is another proposal
+POST /admin-proposals/{id}/object: the proposal never changes: another person is another proposal
+POST /break-glass: something new
+POST /break-glass/{id}/end: ends it, whatever its state
+PATCH /settings/ai: puts its own value in the place of another; the log keeps both
+POST /settings/ai/test: a question
+PATCH /settings/sign-in: puts its own value in the place of another; the log keeps both
+PATCH /settings/mail: puts its own value in the place of another; the log keeps both
+POST /settings/mail/test: a question
+POST /settings/mail/confirm: names changed_at; mail_changed, see mail_trust.rs
+POST /items: something new
+POST /items/url: something new
+PATCH /items/{id}: puts its own value in the place of another; the log keeps both
+PUT /items/{id}/acl: puts its own value in the place of another; the log keeps both
+POST /items/{id}/reprocess: replaces what machines read by another reading; every earlier pass stays
+POST /search: a question
+POST /batches: something new
+PATCH /batches/{id}: puts its own value in the place of another; the log keeps both
+POST /batches/{id}/files/{file_id}/upload: something new
+POST /batches/{id}/stop: ends or repeats work, and says nothing about its content
+POST /batches/{id}/retry: ends or repeats work, and says nothing about its content
+POST /uploads: something new
+DELETE /uploads/{id}: ends it, whatever its state
+PUT /uploads/{id}/parts/{n}: something new
+POST /uploads/{id}/complete: something new
+POST /items/{id}/renditions: made from the present state, and the file and the list say from which
+POST /templates: something new
+PATCH /templates/{id}: puts its own value in the place of another; the log keeps both
+POST /items/{id}/statements: begins an empty draft from the present state, which nobody has approved
+POST /statements/{id}/supplementary: from a locked statement, which never changes
+POST /items/{id}/exports: made from the present state, and the file and the list say from which
+POST /jobs/{id}/cancel: ends or repeats work, and says nothing about its content
+POST /jobs/{id}/retry: ends or repeats work, and says nothing about its content
+POST /glossary: something new
+DELETE /glossary/{id}: ends it, whatever its state
+POST /audit/checkpoint: something new
+POST /verify-file: a question
+POST /service-accounts: something new
+PATCH /service-accounts/{id}: puts its own value in the place of another; the log keeps both
+POST /service-accounts/{id}/keys: something new
+DELETE /service-accounts/{id}/keys/{key_id}: ends it, whatever its state
+POST /webhooks: something new
+DELETE /webhooks/{id}: ends it, whatever its state
+POST /webhooks/{id}/test: a question
+POST /alerts/{id}/acknowledge: says who looks after the alert, not that it is over
+POST /reports/{kind}/run: something new
+POST /reports/schedules: something new
+DELETE /reports/schedules/{id}: ends it, whatever its state
+POST /items/{id}/describe-pictures: independent new set from an immutable source
+POST /pictures/{id}/describe: identifies a picture of the current set
+POST /items/{id}/masks: review of the latest transcript, expected_version and list version on changes
+POST /departments/{id}/mask-rules: department settings

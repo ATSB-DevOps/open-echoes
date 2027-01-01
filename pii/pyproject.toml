@@ -1,0 +1,26 @@
+[project]
+name = "echoes-pii"
+version = "0.5.0"
+description = "Echoes: finds names and numbers in text before it goes to a model"
+requires-python = "==3.13.*"
+license = { text = "MIT" }
+dependencies = [
+  "presidio-analyzer==2.2.366",
+  "gliner==0.2.31",
+  "torch>=2.6",
+  "protobuf>=5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-timeout>=2.3", "ruff>=0.6", "httpx>=0.27", "pip-licenses>=5"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

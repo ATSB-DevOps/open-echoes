@@ -1,0 +1,42 @@
+{
+	admin off
+	http_port 8080
+	https_port 8443
+	auto_https disable_redirects
+	default_sni {$ECHOES_HOST}
+	servers {
+		# A tunnel or load balancer in front: believe its report of the visitor's address, and nobody else's.
+		trusted_proxies static {$ECHOES_TUNNEL_FROM}
+		trusted_proxies_strict
+		client_ip_headers {$ECHOES_CLIENT_IP_HEADER}
+	}
+}
+
+# ECHOES_TLS is one of:
+#   internal                          own certificate authority (intranet, tunnel, testing)
+#   you@example.com                   public certificate from Let's Encrypt; needs public ports 80 and 443 and a public DNS name
+#   /certs/site.crt /certs/site.key   your own certificate
+https://{$ECHOES_HOST}:8443 {
+	tls {$ECHOES_TLS}
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	reverse_proxy api:8400 {
+		header_up X-Forwarded-For {client_ip}
+		header_up X-Echoes-Forwarded {http.request.header.X-Forwarded-For}
+		header_up X-Forwarded-Proto https
+		flush_interval -1
+	}
+}
+
+# Plain HTTP only answers Let's Encrypt and sends people to the secure address.
+http://{$ECHOES_HOST}:8080 {
+	redir {$ECHOES_PUBLIC_URL}{uri} permanent
+}
+
+# Sign-in service (compose profile "sso").
+https://{$ECHOES_SSO_HOST}:8444 {
+	tls {$ECHOES_TLS}
+	header -Server
+	reverse_proxy authentik-server:9000
+}

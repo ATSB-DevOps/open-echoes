@@ -1,0 +1,17 @@
+# Debian packages the worker needs, for the container image and for bare metal (Debian 12 and 13).
+# Install: grep -Ev '^[[:space:]]*(#|$)' apt-packages.txt | xargs apt-get install -y --no-install-recommends
+
+# Sound and video, run as a separate program
+ffmpeg
+
+# Text layout for PDF files (loaded by WeasyPrint)
+libpango-1.0-0
+libpangoft2-1.0-0
+libharfbuzz0b
+libharfbuzz-subset0
+fontconfig
+
+# Fonts, all under the SIL Open Font License: Latin, Tamil and other scripts, Chinese, monospace
+fonts-noto-core
+fonts-noto-cjk
+fonts-noto-mono

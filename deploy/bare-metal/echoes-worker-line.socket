@@ -1,0 +1,10 @@
+[Unit]
+Description=The Echoes worker's only way out: the internal port of the Echoes API
+
+[Socket]
+# This port exists only inside the worker's own network, which has no other connection.
+PrivateNetwork=yes
+ListenStream=127.0.0.1:8401
+
+[Install]
+WantedBy=sockets.target

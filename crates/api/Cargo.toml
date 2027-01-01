@@ -1,0 +1,57 @@
+[package]
+name = "echoes-api"
+version = "0.5.1"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "echoes_api"
+
+[[bin]]
+name = "echoes-api"
+path = "src/main.rs"
+
+[dependencies]
+aes-gcm = "0.11"
+anyhow = "1"
+argon2 = "0.6"
+async-stream = "0.3"
+axum = { version = "0.8", features = ["macros", "multipart"] }
+base64 = "0.23"
+bytes = "1"
+crc32fast = "1"
+data-encoding = "2"
+futures-util = "0.3"
+ipnet = "2"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "webpki-roots"] }
+libc = "0.2"
+png = "0.18"
+rand = "0.10"
+regex = "=1.13.1"
+reqwest = { version = "0.13", default-features = false, features = ["json", "form", "stream", "system-proxy", "rustls-no-provider"] }
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+schemars = { version = "1", features = ["uuid1"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-ring", "postgres", "uuid", "time", "json", "macros", "migrate"] }
+time = { version = "0.3", features = ["formatting", "parsing", "macros", "serde"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io", "rt"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+unicode-normalization = "=0.1.26"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
+reqwest = { version = "0.13", default-features = false, features = ["multipart"] }
+tempfile = "3"
+zip = { version = "9.9", default-features = false }
