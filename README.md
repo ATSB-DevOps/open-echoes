@@ -17,6 +17,7 @@ Echoes is built for what comes after: **checking it, signing it, and showing lat
 - **Statements with a proper workflow.** Write, review, read back, sign, lock.
 - **Evidence you can hand over.** A signed pack with the original file, every change and the audit trail, and a checker the recipient runs without an account.
 - **Your rules for AI.** Choose which material may leave, mask names and numbers in text, cap the daily cost, and see every call.
+- **Your own AI server for text work.** Run translation, summaries, extraction and statement drafts on an OpenAI-compatible server. Speech and scans still use Google.
 - **Built for teams.** Departments, cases, three roles, two-step sign-in, single sign-on, legal hold and disposal.
 
 ## Use cases
